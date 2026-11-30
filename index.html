@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaartkluis — Card Deck Manager</title>
+<meta name="theme-color" content="#040a1c">
+<style>
+:root{--bg:#040a1c;--p1:#0c1d42;--p2:#081430;--line:#1f56b0;--glow:#2aa8ff;--glow2:#46d3ff;--txt:#e8f1ff;--mut:#8ea6cf;--ok:#2ee37a;--warn:#ffc53d;--bad:#ff4d6d;--gold:#ffcc33;--r:16px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%;color:var(--txt);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(1200px 700px at 70% -10%,#0f2f6e66,transparent),radial-gradient(900px 600px at 0% 100%,#0a3a7a44,transparent),var(--bg);background-attachment:fixed}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:var(--glow2)}
+.ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.ico svg.fill{fill:currentColor;stroke:none}
+.panel{background:linear-gradient(180deg,#0c1d42ee,#071330f2);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 0 0 1px #0b2a5e inset,0 0 22px #1c7cff2e,inset 0 0 40px #0d3a8a22;position:relative}
+.panel h3{margin:0 0 10px;font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px}
+.app{max-width:1720px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+/* header */
+.top{display:flex;align-items:center;gap:16px;padding:10px 16px}
+.logo{display:flex;align-items:center;gap:10px;flex:none}
+.logo b{display:block;font-size:26px;font-weight:800;letter-spacing:.5px;background:linear-gradient(180deg,#fff3a0,#ffcc33 55%,#e89a10);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1;filter:drop-shadow(0 2px 0 #1b3a8a)}
+.logo i{display:block;font-size:15px;color:#bfe3ff;margin-top:2px}
+.nav{display:flex;gap:4px;flex:1;justify-content:center;flex-wrap:wrap;background:#06122a99;border:1px solid #173f86;border-radius:14px;padding:4px}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 18px;border-radius:11px;color:#cfe2ff;min-width:96px;font-size:14px}
+.nav button .ico svg{width:26px;height:26px}
+.nav button:hover{background:#0f2a5c}
+.nav button.on{background:linear-gradient(180deg,#1f6dff,#0b3fb0);color:#fff;box-shadow:0 0 18px #2a8cff88,inset 0 0 0 1px #6fb6ff}
+.clock{text-align:right;flex:none;font-size:13px;color:#cfe2ff}
+.clock b{display:block;font-size:26px;color:#fff;line-height:1.1}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);margin-right:5px}
+.dot.off{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+/* body */
+.body{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+.side{display:flex;flex-direction:column;gap:14px}
+.side .panel{padding:14px}
+.decks{display:flex;flex-wrap:wrap;gap:6px}
+.decks button{padding:6px 10px;border-radius:9px;border:1px solid #1d4b9a;background:#0a1a3c;font-size:13px}
+.decks button.on{border-color:var(--glow2);background:#123a80;box-shadow:0 0 10px #2aa8ff66}
+.fl{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:10px;text-align:left;color:#dbe8ff}
+.fl:hover{background:#0f2754}
+.fl.on{background:linear-gradient(90deg,#1f6dff,#0f48c4);box-shadow:0 0 14px #2a8cff77,inset 0 0 0 1px #6fb6ff;color:#fff}
+.fl .n{margin-left:auto;color:#b9cdf0;font-variant-numeric:tabular-nums}
+.fl .em{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:14px;flex:none}
+.sep{height:1px;background:#18396f;margin:8px 4px}
+.sub{font-size:13px;color:var(--mut);margin:6px 10px 2px}
+.more{color:var(--mut);font-size:13px;padding:4px 10px}
+.acc{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:10px}
+.acc:hover{background:#0f2754}
+.acc .ico:last-child{margin-left:auto;transition:.2s}
+.acc.open .ico:last-child{transform:rotate(180deg)}
+.acclist{max-height:220px;overflow:auto;padding-left:8px}
+.total{display:flex;align-items:center;gap:12px}
+.total .big{font-size:28px;font-weight:800;color:var(--gold);text-shadow:0 0 12px #ffcc3355;line-height:1.1}
+.up{color:var(--ok);font-size:12px}.down{color:var(--bad);font-size:12px}
+.coin{width:52px;height:52px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff6c0,#ffcc33 45%,#b97a08);display:grid;place-items:center;color:#5a3a00;font-weight:900;font-size:22px;box-shadow:0 0 16px #ffcc3366}
+/* home */
+.home{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px}
+.feat{display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px;padding:16px}
+.cardcol{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cardframe{width:100%;aspect-ratio:63/88;border-radius:16px;position:relative;overflow:hidden;border:2px solid #6fb6ff;box-shadow:0 0 30px #2a8cff66;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s;background:#0a1a3c}
+.cardframe img,.cardframe .ph{width:100%;height:100%;object-fit:cover;display:block}
+.cardframe::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--mx,50%) var(--my,30%),#ffffff44,transparent 45%),linear-gradient(115deg,transparent 30%,#ff7ae533 42%,#7af6ff33 50%,#fff38a33 58%,transparent 70%);background-size:100% 100%,250% 250%;background-position:0 0,var(--mx,50%) var(--my,50%);mix-blend-mode:screen;pointer-events:none}
+.pager{display:flex;align-items:center;gap:8px;background:#06122a;border:1px solid #1d4b9a;border-radius:12px;padding:4px}
+.pager button{width:40px;height:34px;border-radius:9px}
+.pager button:hover{background:#123a80}
+.pager span{min-width:80px;text-align:center;font-variant-numeric:tabular-nums}
+.fi h2{margin:2px 0 4px;font-size:32px;line-height:1.1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.setline{color:#cfe2ff;font-size:17px}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.bdg{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;border:1px solid #2a5aa8;background:#0b1d44;font-size:14px;font-weight:600}
+.bdg.gold{border-color:#ffcc33;color:#ffe27a;background:#3a2d0a}
+.box{border:1px solid #1d4b9a;background:#071430aa;border-radius:12px;padding:12px 14px;margin-top:12px}
+.box h4{margin:0 0 8px;font-size:15px;font-weight:600}
+.desc{max-height:150px;overflow:auto;font-size:14.5px;color:#dbe8ff}
+.atk{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.atk small{display:block;font-weight:400;color:var(--mut)}
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.vals div{background:#0a1d44;border:1px solid #1d4b9a;border-radius:9px;padding:8px;text-align:center}
+.vals div.sel{border-color:var(--gold);box-shadow:0 0 10px #ffcc3344}
+.vals small{display:block;color:#cfe2ff;font-size:13px}
+.vals b{font-size:20px;white-space:nowrap}
+.trend svg{display:block;width:100%}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+/* scan mini */
+.scanmini{padding:14px;display:flex;flex-direction:column;gap:10px}
+.prev{position:relative;height:220px;border-radius:12px;background:radial-gradient(circle at 50% 50%,#12357a,#06122a);display:grid;place-items:center;overflow:hidden}
+.prev img{height:88%;border-radius:8px;box-shadow:0 0 20px #2a8cff88}
+.corners{position:absolute;inset:14px 22%;pointer-events:none}
+.corners i{position:absolute;width:34px;height:34px;border:3px solid var(--glow2);filter:drop-shadow(0 0 6px var(--glow))}
+.corners i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:10px 0 0 0}
+.corners i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 10px 0 0}
+.corners i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 10px}
+.corners i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 10px 0}
+.genback{width:120px;aspect-ratio:63/88;border-radius:10px;background:repeating-linear-gradient(45deg,#163f8f 0 8px,#12357a 8px 16px);border:4px solid #2a64c8;display:grid;place-items:center;color:#9cc7ff;font-weight:800;text-align:center;font-size:13px}
+.recog{color:var(--ok);font-size:20px;font-weight:700;text-align:center}
+.auth{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;font-size:14px}
+.checks li{display:flex;gap:8px;align-items:flex-start}
+.checks .ok{color:var(--ok)}.checks .no{color:var(--warn)}.checks .na{color:var(--mut)}
+.verdict{font-weight:700;text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:12px;border:1px solid #3d8bff;background:linear-gradient(180deg,#14408f,#0b2a66);color:#fff;font-weight:600;box-shadow:0 0 12px #2a8cff44;min-height:42px}
+.btn:hover{box-shadow:0 0 18px #2a8cff99}
+.btn.sec{background:#0a1a3c;border-color:#2a5aa8}
+.btn.danger{border-color:#ff4d6d;background:#4a0f20}
+.btn.gold{border-color:#ffcc33;background:linear-gradient(180deg,#7a5a0a,#4a3505);color:#fff3c0}
+.btn:disabled{opacity:.5;cursor:default}
+/* strip */
+.strip{grid-column:1;padding:14px;min-width:0}
+.statmini{padding:14px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.bar h3{margin:0}
+.srch{flex:1;min-width:180px;display:flex;align-items:center;gap:8px;background:#06122a;border:1px solid #1d4b9a;border-radius:10px;padding:0 10px}
+.srch input{flex:1;background:none;border:0;outline:0;padding:9px 0;font-size:15px}
+.vt{display:flex;gap:4px}
+.vt button{width:38px;height:36px;border-radius:9px;border:1px solid #1d4b9a;background:#0a1a3c;display:grid;place-items:center}
+.vt button.on{background:#1f6dff;border-color:#6fb6ff}
+.vt .ico svg{width:18px;height:18px}
+.row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px}
+.row .tile{flex:0 0 120px;scroll-snap-align:start}
+.tile{position:relative;border-radius:10px;overflow:hidden;border:2px solid #2a5aa8;background:#0a1a3c;cursor:pointer;transition:transform .15s,box-shadow .15s;aspect-ratio:63/88}
+.tile:hover{transform:translateY(-3px);box-shadow:0 0 18px #2a8cff88}
+.tile.on{border-color:var(--gold);box-shadow:0 0 18px #ffcc3388}
+.tile img,.tile .ph{width:100%;height:100%;object-fit:cover;display:block}
+.tile .pr{position:absolute;left:4px;right:4px;bottom:4px;background:#000b;border-radius:7px;text-align:center;font-weight:700;font-size:13px;padding:3px}
+.tile .q{position:absolute;top:4px;right:4px;background:#1f6dff;border-radius:999px;padding:1px 7px;font-size:12px;font-weight:700}
+.tile .au{position:absolute;top:4px;left:4px;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:700;background:#000a}
+.ph{display:grid;place-items:center;text-align:center;padding:10px;background:linear-gradient(160deg,#18408f,#0a1a3c);color:#cfe2ff;font-weight:600;font-size:13px}
+.grid{display:grid;gap:14px}
+.grid.g1{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.grid.g2{grid-template-columns:repeat(auto-fill,minmax(115px,1fr))}
+.gname{font-size:13px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gname small{display:block;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mut);font-weight:600;padding:8px;border-bottom:1px solid #1d4b9a;white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid #12305f;vertical-align:middle}
+td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover{background:#0f2754}
+.thumb{width:38px;aspect-ratio:63/88;border-radius:4px;object-fit:cover;display:block}
+.scroll{overflow-x:auto}
+select,.inp{background:#06122a;border:1px solid #1d4b9a;border-radius:10px;padding:8px 10px;outline:0}
+select:focus,.inp:focus,.srch:focus-within{border-color:var(--glow2);box-shadow:0 0 0 2px #2aa8ff44}
+.page{padding:16px}
+/* scan page */
+.scanpage{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:14px}
+.camwrap{position:relative;height:min(64vh,620px);border-radius:14px;overflow:hidden;background:radial-gradient(circle,#0f2f6e,#030916)}
+.camwrap video,.camwrap img.still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.camwrap img.still{object-fit:contain;background:#030916}
+.guide{position:absolute;height:84%;aspect-ratio:63/88;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:14px;box-shadow:0 0 0 9999px #00000077;outline:2px dashed #46d3ff88}
+.guide .corners{inset:-6px}
+.laser{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#46d3ff,transparent);box-shadow:0 0 14px #46d3ff;animation:sweep 2.2s ease-in-out infinite}
+@keyframes sweep{0%,100%{top:4%}50%{top:94%}}
+.camhint{position:absolute;inset:auto 0 12px;text-align:center;color:#cfe2ff;font-size:14px;text-shadow:0 1px 3px #000}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;max-height:330px;overflow:auto;padding:2px}
+.cands .tile{font-size:0}
+.cands .nm{position:absolute;left:0;right:0;bottom:0;background:#000c;font-size:11px;padding:3px;text-align:center}
+.mc{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0}
+.mc span{flex:1}
+.tri{display:flex;gap:3px}
+.tri button{width:32px;height:30px;border-radius:7px;border:1px solid #1d4b9a;background:#0a1a3c;font-weight:700}
+.tri button.y{background:#0f5a32;border-color:var(--ok)}.tri button.n{background:#5a0f20;border-color:var(--bad)}
+.spin{width:22px;height:22px;border:3px solid #1d4b9a;border-top-color:var(--glow2);border-radius:50%;animation:rot .8s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes rot{to{transform:rotate(360deg)}}
+.progress{height:8px;background:#0a1a3c;border-radius:9px;overflow:hidden;border:1px solid #1d4b9a}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#1f6dff,#46d3ff);transition:width .2s}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{padding:14px}.kpi small{color:var(--mut)}.kpi b{display:block;font-size:28px;line-height:1.2}
+.hb{display:grid;grid-template-columns:120px 1fr 90px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.hb .t{height:14px;background:#0a1a3c;border-radius:7px;overflow:hidden}
+.hb .t i{display:block;height:100%;border-radius:7px}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{list-style:none;margin:0;padding:0;font-size:14px}
+.legend li{display:flex;align-items:center;gap:8px;margin:4px 0}
+.legend li i{width:10px;height:10px;border-radius:50%}
+.legend li b{margin-left:auto;font-weight:600}
+/* overlay */
+.ov{position:fixed;inset:0;background:#020615cc;backdrop-filter:blur(6px);display:grid;place-items:center;z-index:50;padding:16px}
+.modal{width:min(1000px,100%);max-height:92vh;overflow:auto;padding:20px}
+.x{position:absolute;right:12px;top:10px;font-size:26px;color:var(--mut);width:40px;height:40px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin:16px 0}
+.game{border:2px solid #1d4b9a;border-radius:14px;padding:16px;text-align:left;background:#0a1a3c;position:relative;min-height:110px}
+.game b{display:block;font-size:17px;margin-top:8px}
+.game small{color:var(--mut)}
+.game .sw{width:36px;height:36px;border-radius:10px}
+.game.on{border-color:var(--glow2);box-shadow:0 0 18px #2aa8ff77;background:#10306e}
+.game.on::after{content:"✓";position:absolute;right:12px;top:10px;color:var(--ok);font-weight:900;font-size:20px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast div{background:#0b1d44;border:1px solid var(--glow);border-radius:12px;padding:10px 16px;box-shadow:0 0 18px #2a8cff66}
+.toast div.bad{border-color:var(--bad)}
+.note{font-size:13px;color:var(--mut)}
+.mdet{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:36px;height:36px;border-radius:9px;border:1px solid #1d4b9a;background:#0a1a3c;font-size:18px}
+:focus-visible{outline:2px solid var(--glow2);outline-offset:2px}
+@media (max-width:1250px){.home{grid-template-columns:1fr}.strip{grid-column:auto}.scanpage{grid-template-columns:1fr}}
+@media (max-width:980px){.body{grid-template-columns:1fr}.feat,.mdet{grid-template-columns:1fr}.cardcol{max-width:320px;margin:0 auto}.top{flex-wrap:wrap}.nav{order:3;flex:1 1 100%}.nav button{min-width:0;flex:1;padding:6px;font-size:12px}}
+@media (max-width:600px){.clock{display:none}.nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.nav button{font-size:10.5px;padding:6px 2px;overflow:hidden}.nav button span:last-child{white-space:normal;text-align:center;line-height:1.1}.nav button .ico svg{width:22px;height:22px}.logo b{font-size:22px}.fi h2{font-size:25px}.hb{grid-template-columns:90px 1fr 80px}}
+@media (prefers-reduced-motion:reduce){.laser{animation:none}.cardframe{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="panel top" id="top"></header>
+  <div class="body"><aside class="side" id="side"></aside><main id="main"></main></div>
+</div>
+<div id="ov"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileScan" accept="image/*" hidden>
+<input type="file" id="fileImport" accept=".json,application/json" hidden>
+<input type="file" id="fileImg" accept="image/*" hidden>
+<script>
+{
+/* ============ helpers ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>Number(v).toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur=v=>v==null||isNaN(v)?'—':'€ '+fmt(v);
+const money=(v,c)=>v==null?'—':(c==='USD'?'$ ':'€ ')+fmt(v);
+const num=v=>{v=typeof v==='string'?parseFloat(v):v;return typeof v==='number'&&isFinite(v)&&v>0?v:null};
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+async function j(url){const r=await fetch(url,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function toast(msg,cls=''){const d=document.createElement('div');d.className=cls;d.textContent=msg;$('#toast').appendChild(d);setTimeout(()=>d.remove(),3800)}
+window.imgFail=el=>{const d=document.createElement('div');d.className='ph '+(el.className||'');d.textContent=el.alt||'?';el.replaceWith(d)};
+const img=(src,alt,cls='')=>src?`<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer" onerror="imgFail(this)">`:`<div class="ph ${cls}">${esc(alt)}</div>`;
+
+const I={
+home:'<svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>',
+cards:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="10" height="14" rx="2" transform="rotate(-12 8 13)"/><rect x="10" y="4" width="11" height="15" rx="2"/></svg>',
+scan:'<svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8 12h8M12 8v8"/></svg>',
+euro:'<svg viewBox="0 0 24 24"><path d="M18 6.5A7 7 0 1 0 18 17.5"/><path d="M4 10h10M4 14h10"/></svg>',
+bars:'<svg viewBox="0 0 24 24"><path d="M5 20v-7M10 20V6M15 20v-9M20 20V3"/></svg>',
+gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/></svg>',
+filter:'<svg viewBox="0 0 24 24" class="fill"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>',
+search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
+g1:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>',
+g2:'<svg viewBox="0 0 24 24"><path d="M3 3h5v5H3zM10 3h4v5h-4zM16 3h5v5h-5zM3 10h5v4H3zM10 10h4v4h-4zM16 10h5v4h-5zM3 16h5v5H3zM10 16h4v5h-4zM16 16h5v5h-5z"/></svg>',
+list:'<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.5M3.5 12h.5M3.5 18h.5"/></svg>',
+plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+refresh:'<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
+chev:'<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+star:'<svg viewBox="0 0 24 24" class="fill"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z"/></svg>',
+box:'<svg viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>',
+layers:'<svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>',
+cam:'<svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg>',
+upload:'<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+shield:'<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
+ok:'<svg viewBox="0 0 24 24" class="fill"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-7" stroke="#03140a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+warn:'<svg viewBox="0 0 24 24" class="fill"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5" stroke="#1a1200" stroke-width="2.6" stroke-linecap="round"/></svg>',
+};
+const ic=(k,cls='ico')=>`<span class="${cls}">${I[k]}</span>`;
+
+/* ============ games & types ============ */
+const GAMES={
+ pokemon:{name:'Pokémon',color:'#ffcb05',src:'TCGdex (fallback pokemontcg.io)',api:true,order:['Pokémon','Trainer','Energy']},
+ mtg:{name:'Magic: The Gathering',color:'#e86a2c',src:'Scryfall',api:true},
+ ygo:{name:'Yu-Gi-Oh!',color:'#b36bff',src:'YGOPRODeck',api:true,order:['Monster','Spreuk','Val']},
+ lorcana:{name:'Disney Lorcana',color:'#5ec8ff',src:'handmatig'},
+ onepiece:{name:'One Piece TCG',color:'#ff5a5a',src:'handmatig'},
+ fab:{name:'Flesh and Blood',color:'#d4a24c',src:'handmatig'},
+ sports:{name:'Sportkaarten',color:'#3fd08a',src:'handmatig'},
+ other:{name:'Overig',color:'#9aa8c7',src:'handmatig'}
+};
+const TYPE={Fire:['Vuur','#ff5a36','🔥'],Water:['Water','#3aa0ff','💧'],Lightning:['Bliksem','#ffd23a','⚡'],Grass:['Plant','#3fcf6a','🌿'],Psychic:['Psychisch','#c16bff','🔮'],Fighting:['Vecht','#d9783a','👊'],Darkness:['Duister','#6a6fa0','🌑'],Metal:['Metaal','#9fb3c8','⚙️'],Dragon:['Draak','#c9a43a','🐉'],Fairy:['Fee','#ff8fd0','✨'],Colorless:['Kleurloos','#d8dde8','⭐'],
+W:['Wit','#efe6c2','☀️'],U:['Blauw','#3a8dff','💧'],B:['Zwart','#8a7fa0','💀'],R:['Rood','#ff5236','🔥'],G:['Groen','#3fcf6a','🌲'],C:['Kleurloos','#c0c6d4','◇'],
+DARK:['Duister','#7a5cc8','🌑'],LIGHT:['Licht','#ffe27a','☀️'],FIRE:['Vuur','#ff5a36','🔥'],WATER:['Water','#3aa0ff','💧'],EARTH:['Aarde','#b5884a','⛰️'],WIND:['Wind','#5fe0b0','🌪️'],DIVINE:['Goddelijk','#ffd700','✴️'],SPELL:['Spreuk','#2fc59a','📜'],TRAP:['Val','#d94fa0','🪤']};
+const tm=t=>TYPE[t]||[t,'#7f8fb0','●'];
+const catIcon={'Pokémon':['●','#e33'],'Trainer':['🧑','#7aa0ff'],'Energy':['⚡','#ffd23a'],'Monster':['👾','#c98a3a'],'Spreuk':['📜','#2fc59a'],'Val':['🪤','#d94fa0']};
+const CATCOL=['#3aa0ff','#ff5a6e','#ffd23a','#3fcf6a','#c16bff','#ff8a3a','#46d3ff','#9fb3c8'];
+const rarGold=r=>/secret|hyper|special|ultra|illustration|mythic|ghost|starlight|ex|gold|prismatic|quarter|collector/i.test(r||'');
+
+/* ============ API adapters ============ */
+const split=id=>{const i=id.indexOf(':');return [id.slice(0,i),id.slice(i+1)]};
+const AD={};
+AD.pokemon={
+ async search(q){
+  try{const r=await j('https://api.tcgdex.net/v2/en/cards?name='+encodeURIComponent(q));
+   if(Array.isArray(r)&&r.length)return r.filter(c=>c.image).slice(0,60).map(c=>({apiId:'tcgdex:'+c.id,name:c.name,img:c.image+'/low.webp',sub:c.id.toUpperCase()}));
+  }catch(e){}
+  const r=await j('https://api.pokemontcg.io/v2/cards?pageSize=48&q='+encodeURIComponent('name:"'+q+'*"'));
+  return (r.data||[]).map(c=>({apiId:'ptcg:'+c.id,name:c.name,img:c.images?.small,sub:c.set?.name+' #'+c.number}));
+ },
+ async get(id){
+  const [s,k]=split(id);
+  if(s==='tcgdex'){const c=await j('https://api.tcgdex.net/v2/en/cards/'+encodeURIComponent(k));
+   const cm=c.pricing?.cardmarket||{};const hasN=num(cm.avg30)||num(cm.trend);
+   const tr=hasN?[['30d',cm.avg30],['7d',cm.avg7],['1d',cm.avg1],['Nu',cm.trend]]:[['30d',cm['avg30-holo']],['7d',cm['avg7-holo']],['1d',cm['avg1-holo']],['Nu',cm['trend-holo']]];
+   return {apiId:id,name:c.name,set:c.set?.name||'',number:c.localId+(c.set?.cardCount?.official?'/'+c.set.cardCount.official:''),rarity:c.rarity||'',types:c.types||[],
+    category:c.category==='Pokemon'?'Pokémon':(c.category||'Overig'),sub:c.stage||c.trainerType||c.energyType||'',hp:c.hp?'HP '+c.hp:'',
+    desc:c.description||'',attacks:(c.attacks||[]).map(a=>({n:a.name,d:a.damage,t:a.effect})).concat((c.abilities||[]).map(a=>({n:'Ability: '+a.name,d:'',t:a.effect}))),
+    img:c.image?c.image+'/high.png':'',imgSmall:c.image?c.image+'/low.webp':'',
+    prices:[{l:'Normaal',v:num(cm.trend)??num(cm.avg),c:'EUR'},{l:'Holo',v:num(cm['trend-holo'])??num(cm['avg-holo']),c:'EUR'},{l:'Laagste',v:num(cm.low)??num(cm['low-holo']),c:'EUR'}],
+    trend:tr.filter(x=>num(x[1])).map(x=>({l:x[0],v:num(x[1])})),src:'Cardmarket via TCGdex'};
+  }
+  const c=(await j('https://api.pokemontcg.io/v2/cards/'+encodeURIComponent(k))).data;const cm=c.cardmarket?.prices||{};
+  return {apiId:id,name:c.name,set:c.set?.name||'',number:c.number+'/'+(c.set?.printedTotal||'?'),rarity:c.rarity||'',types:c.types||[],category:c.supertype||'Overig',sub:(c.subtypes||[]).join(' · '),hp:c.hp?'HP '+c.hp:'',
+   desc:c.flavorText||'',attacks:(c.attacks||[]).map(a=>({n:a.name,d:a.damage,t:a.text})),img:c.images?.large,imgSmall:c.images?.small,
+   prices:[{l:'Normaal',v:num(cm.trendPrice)??num(cm.averageSellPrice),c:'EUR'},{l:'Reverse',v:num(cm.reverseHoloTrend),c:'EUR'},{l:'Laagste',v:num(cm.lowPrice),c:'EUR'}],
+   trend:[['30d',cm.avg30],['7d',cm.avg7],['1d',cm.avg1],['Nu',cm.trendPrice]].filter(x=>num(x[1])).map(x=>({l:x[0],v:x[1]})),src:'Cardmarket via pokemontcg.io'};
+ }
+};
+const MTGCAT=[['Creature','Wezen'],['Planeswalker','Planeswalker'],['Battle','Strijd'],['Instant','Instant'],['Sorcery','Tovenarij'],['Artifact','Artefact'],['Enchantment','Betovering'],['Land','Land']];
+function normMtg(s){const f=s.image_uris?s:(s.card_faces?.[0]||{});const tl=s.type_line||'';const cat=(MTGCAT.find(([e])=>tl.includes(e))||[0,'Overig'])[1];
+ const col=s.colors||f.colors||[];
+ return {apiId:'sf:'+s.id,name:s.name,set:s.set_name||'',number:s.collector_number||'',rarity:(s.rarity||'').replace(/^./,m=>m.toUpperCase()),types:col.length?col:['C'],category:cat,sub:tl,
+  hp:s.power!=null?`P/T ${s.power}/${s.toughness}`:(s.loyalty?'Loyalty '+s.loyalty:''),desc:[s.oracle_text||f.oracle_text||'',s.flavor_text?'“'+s.flavor_text+'”':''].filter(Boolean).join('\n\n'),attacks:[],
+  img:f.image_uris?.normal||'',imgSmall:f.image_uris?.small||'',prices:[{l:'Normaal',v:num(s.prices?.eur),c:'EUR'},{l:'Foil',v:num(s.prices?.eur_foil),c:'EUR'},{l:'TCGplayer',v:num(s.prices?.usd),c:'USD'}],trend:[],src:'Cardmarket via Scryfall'}}
+AD.mtg={
+ async search(q){const r=await j('https://api.scryfall.com/cards/search?unique=prints&order=released&dir=desc&q='+encodeURIComponent(q));
+  return (r.data||[]).slice(0,60).map(s=>{const f=s.image_uris?s:(s.card_faces?.[0]||{});return{apiId:'sf:'+s.id,name:s.name,img:f.image_uris?.small,sub:s.set_name+' #'+s.collector_number}})},
+ async get(id){return normMtg(await j('https://api.scryfall.com/cards/'+encodeURIComponent(split(id)[1])))},
+ async named(n){return normMtg(await j('https://api.scryfall.com/cards/named?fuzzy='+encodeURIComponent(n)))}
+};
+function normYgo(y){const t=y.type||'';const cat=t.includes('Spell')?'Spreuk':t.includes('Trap')?'Val':'Monster';const p=y.card_prices?.[0]||{};const st=y.card_sets?.[0]||{};
+ return {apiId:'ygo:'+y.id,name:y.name,set:st.set_name||'',number:st.set_code||'',rarity:st.set_rarity||'',types:cat==='Monster'?[y.attribute||'?']:[cat==='Spreuk'?'SPELL':'TRAP'],category:cat,
+  sub:t+(y.race?' · '+y.race:'')+(y.level?' · Lv '+y.level:''),hp:y.atk!=null?`ATK ${y.atk} / DEF ${y.def??'–'}`:'',desc:y.desc||'',attacks:[],
+  img:y.card_images?.[0]?.image_url||'',imgSmall:y.card_images?.[0]?.image_url_small||'',
+  prices:[{l:'Cardmarket',v:num(p.cardmarket_price),c:'EUR'},{l:'TCGplayer',v:num(p.tcgplayer_price),c:'USD'},{l:'eBay',v:num(p.ebay_price),c:'USD'}],trend:[],src:'Cardmarket via YGOPRODeck'}}
+AD.ygo={
+ async search(q){const r=await j('https://db.ygoprodeck.com/api/v7/cardinfo.php?num=60&offset=0&fname='+encodeURIComponent(q));
+  return (r.data||[]).map(y=>({apiId:'ygo:'+y.id,name:y.name,img:y.card_images?.[0]?.image_url_small,sub:y.type}))},
+ async get(id){const r=await j('https://db.ygoprodeck.com/api/v7/cardinfo.php?id='+encodeURIComponent(split(id)[1]));return normYgo(r.data[0])}
+};
+const SAMPLES={
+ pokemon:[['tcgdex:sv03-223','Charizard ex'],['tcgdex:sv03.5-025','Pikachu'],['tcgdex:sv03.5-150','Mewtwo'],['tcgdex:sv03.5-094','Gengar'],['tcgdex:sv03.5-009','Blastoise'],['tcgdex:sv03.5-133','Eevee'],['tcgdex:sv03.5-068','Machamp'],['tcgdex:sv03.5-151','Mew ex']],
+ mtg:['Sheoldred, the Apocalypse','Lightning Bolt','The One Ring','Ragavan, Nimble Pilferer','Counterspell','Llanowar Elves'],
+ ygo:['Dark Magician','Blue-Eyes White Dragon','Ash Blossom & Joyous Spring','Exodia the Forbidden One','Pot of Greed','Mirror Force']
+};
+async function fetchSample(g,s){
+ if(g==='mtg')return AD.mtg.named(s);
+ const [id,name]=Array.isArray(s)?s:[null,s];
+ if(id)try{return await AD[g].get(id)}catch(e){}
+ const r=await AD[g].search(name);const p=r.find(x=>x.name.toLowerCase()===name.toLowerCase())||r[0];if(!p)throw new Error('niet gevonden');return AD[g].get(p.apiId);
+}
+
+/* ============ state ============ */
+const KEY='kaartkluis_v1';
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=Object.assign({setup:false,decks:[],active:null,cards:[],vh:{},autoRefresh:true,lastRefresh:{},lastScan:null},S||{});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Opslaan mislukt (opslag vol?) — maak een export','bad')}};
+const UI={tab:'home',cat:'all',type:null,rar:null,set:null,q:'',sort:'value',view:'g1',feat:null,open:{},modal:null,scan:null,busy:null,obSel:null,obSamples:true};
+
+const unit=c=>{const p=c.prices||[];if(c.pv!=null&&p[c.pv]?.c==='EUR'&&p[c.pv].v)return p[c.pv].v;const f=p.find(x=>x.c==='EUR'&&x.v);return f?f.v:0};
+const val=c=>unit(c)*(c.qty||1);
+const deck=()=>S.cards.filter(c=>c.game===S.active);
+const qsum=a=>a.reduce((s,c)=>s+(c.qty||1),0);
+const vsum=a=>a.reduce((s,c)=>s+val(c),0);
+function filtered(){
+ let a=deck();
+ if(UI.cat!=='all')a=a.filter(c=>c.category===UI.cat);
+ if(UI.type)a=a.filter(c=>(c.types||[]).includes(UI.type));
+ if(UI.rar)a=a.filter(c=>c.rarity===UI.rar);
+ if(UI.set)a=a.filter(c=>c.set===UI.set);
+ if(UI.q){const q=UI.q.toLowerCase();a=a.filter(c=>[c.name,c.set,c.number,c.rarity,c.sub].join(' ').toLowerCase().includes(q))}
+ const s={value:(x,y)=>val(y)-val(x),name:(x,y)=>x.name.localeCompare(y.name),set:(x,y)=>(x.set+x.number).localeCompare(y.set+y.number,undefined,{numeric:true}),recent:(x,y)=>y.added-x.added,rarity:(x,y)=>(x.rarity||'').localeCompare(y.rarity||'')}[UI.sort];
+ return a.sort(s);
+}
+function counts(arr,fn){const m=new Map();arr.forEach(c=>[].concat(fn(c)).forEach(k=>{if(k)m.set(k,(m.get(k)||0)+(c.qty||1))}));return [...m.entries()].sort((a,b)=>b[1]-a[1])}
+function mkCard(game,n){return Object.assign({uid:uid(),game,qty:1,cond:'NM',pv:null,added:Date.now(),hist:[],auth:null,note:''},n,{hist:[{t:Date.now(),v:unit(n)}]})}
+function addCard(game,n,silent){const ex=n.apiId&&S.cards.find(c=>c.game===game&&c.apiId===n.apiId);if(ex){ex.qty++;if(!silent)toast(`${n.name}: aantal nu ${ex.qty}`);return ex}
+ const c=mkCard(game,n);S.cards.push(c);if(!silent)toast(`${n.name} toegevoegd`);return c}
+
+/* ============ charts ============ */
+function gauge(p,size=132){const r=52,C=2*Math.PI*r,col=p==null?'#4b5d82':p>=85?'#2ee37a':p>=65?'#ffc53d':'#ff4d6d';
+ return `<svg viewBox="0 0 130 130" width="${size}" height="${size}" role="img" aria-label="Echtheid ${p==null?'onbekend':p.toFixed(1)+'%'}"><circle cx="65" cy="65" r="${r}" stroke="#13284f" stroke-width="13" fill="none"/><circle cx="65" cy="65" r="${r}" stroke="${col}" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C*(p||0)/100} ${C}" transform="rotate(-90 65 65)" style="filter:drop-shadow(0 0 6px ${col})"/><text x="65" y="73" text-anchor="middle" font-size="25" font-weight="700" fill="#fff">${p==null?'—':p.toFixed(1).replace('.',',')+'%'}</text></svg>`}
+function trendSVG(pts,W=420,H=120){
+ if(!pts||pts.length<2)return `<div class="note" style="padding:20px 0">Nog te weinig koersdata. Ververs prijzen in "Waarde Check" om een eigen historie op te bouwen.</div>`;
+ const vs=pts.map(p=>p.v),mn=Math.min(...vs),mx=Math.max(...vs),rg=mx-mn||mx*.1||1,pl=8,pr=8,pt=14,pb=20;
+ const X=i=>pl+i*(W-pl-pr)/(pts.length-1),Y=v=>pt+(1-(v-mn)/rg)*(H-pt-pb);
+ const line=pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
+ const grid=[0,1,2,3].map(k=>`<line x1="${pl}" x2="${W-pr}" y1="${pt+k*(H-pt-pb)/3}" y2="${pt+k*(H-pt-pb)/3}" stroke="#16356c" stroke-dasharray="3 4"/>`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px"><defs><linearGradient id="tg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2ee3b0" stop-opacity=".45"/><stop offset="1" stop-color="#2ee3b0" stop-opacity="0"/></linearGradient></defs>${grid}<polygon points="${X(0)},${H-pb} ${line} ${X(pts.length-1)},${H-pb}" fill="url(#tg)"/><polyline points="${line}" fill="none" stroke="#2ee3b0" stroke-width="2.5" vector-effect="non-scaling-stroke"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.v)}" r="3.5" fill="#2ee3b0"><title>${esc(p.l)}: ${eur(p.v)}</title></circle>`).join('')}${pts.length<=8?pts.map((p,i)=>`<text x="${X(i)}" y="${H-5}" fill="#8ea6cf" font-size="10" text-anchor="${i?i==pts.length-1?'end':'middle':'start'}">${esc(p.l)}</text>`).join(''):''}</svg>`}
+const pctChange=pts=>pts&&pts.length>1&&pts[0].v?((pts[pts.length-1].v-pts[0].v)/pts[0].v*100):null;
+const pctTxt=p=>p==null?'':`<span class="${p>=0?'up':'down'}">${p>=0?'▲ +':'▼ '}${p.toFixed(1).replace('.',',')}%</span>`;
+function cardTrend(c){if(c.trend&&c.trend.length>1)return c.trend;return (c.hist||[]).filter(h=>h.v).map(h=>({l:new Date(h.t).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}),v:h.v}))}
+function donut(parts,size=110){const tot=parts.reduce((s,p)=>s+p.v,0)||1,r=40,C=2*Math.PI*r;let off=0;
+ return `<svg viewBox="0 0 100 100" width="${size}" height="${size}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="#13284f" stroke-width="16"/>${parts.map(p=>{const d=C*p.v/tot;const s=`<circle cx="50" cy="50" r="${r}" fill="none" stroke="${p.col}" stroke-width="16" stroke-dasharray="${d} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"><title>${esc(p.l)}</title></circle>`;off+=d;return s}).join('')}</svg>`}
+
+/* ============ header & sidebar ============ */
+const TABS=[['home','Home','home'],['col','Mijn Collectie','cards'],['scan','Scan & Verify','scan'],['val','Waarde Check','euro'],['stats','Statistieken','bars'],['set','Instellingen','gear']];
+function logo(){return `<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#46d3ff"/><stop offset="1" stop-color="#1f4fd8"/></linearGradient></defs><rect x="6" y="10" width="24" height="34" rx="4" fill="#0b2a66" stroke="#46d3ff" stroke-width="2" transform="rotate(-14 18 27)"/><rect x="18" y="6" width="26" height="36" rx="4" fill="url(#lg)" stroke="#bfe9ff" stroke-width="2"/><path d="m31 14 2.6 5.4 5.9.7-4.4 4 1.2 5.8-5.3-2.9-5.3 2.9 1.2-5.8-4.4-4 5.9-.7z" fill="#ffcc33" stroke="#7a5200" stroke-width="1"/></svg>`}
+function renderTop(){const d=new Date();
+ $('#top').innerHTML=`<div class="logo">${logo()}<div><b>Kaartkluis</b><i>Card Deck Manager</i></div></div>
+ <nav class="nav">${TABS.map(([k,l,i])=>`<button data-act="tab" data-v="${k}" class="${UI.tab===k?'on':''}">${ic(i)}<span>${l}</span></button>`).join('')}</nav>
+ <div class="clock">${d.toLocaleDateString('nl-NL',{day:'2-digit',month:'2-digit',year:'numeric'})}<b>${d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</b><span class="dot ${navigator.onLine?'':'off'}"></span>${navigator.onLine?'Online':'Offline'}</div>`}
+function renderSide(){
+ const all=deck(),g=GAMES[S.active]||{};
+ const cats=counts(all,c=>c.category);const ord=g.order||[];cats.sort((a,b)=>{const ia=ord.indexOf(a[0]),ib=ord.indexOf(b[0]);return (ia<0?99:ia)-(ib<0?99:ib)||b[1]-a[1]});
+ const types=counts(all,c=>c.types);const showT=UI.open.types?types:types.slice(0,6);
+ const rars=counts(all,c=>c.rarity),sets=counts(all,c=>c.set);
+ const tot=vsum(all),vh=S.vh[S.active]||[],prev=vh.length>1?vh[vh.length-2].v:null,ch=prev?((tot-prev)/prev*100):null;
+ const acc=(k,label,icon,list,cur)=>`<button class="acc ${UI.open[k]?'open':''}" data-act="acc" data-v="${k}">${ic(icon)}<span>${label}${cur?`: <b style="color:var(--glow2)">${esc(cur)}</b>`:''}</span>${ic('chev')}</button>${UI.open[k]?`<div class="acclist">${cur?`<button class="fl" data-act="${k}" data-v="">✕ Filter wissen</button>`:''}${list.map(([n,c])=>`<button class="fl ${cur===n?'on':''}" data-act="${k}" data-v="${esc(n)}"><span>${esc(n)}</span><span class="n">${c}</span></button>`).join('')||'<div class="more">Nog niets</div>'}</div>`:''}`;
+ $('#side').innerHTML=`
+ <div class="panel"><div class="sub" style="margin:0 0 8px">Mijn decks</div><div class="decks">${S.decks.map(k=>`<button data-act="deck" data-v="${k}" class="${S.active===k?'on':''}"><span style="color:${GAMES[k].color}">●</span> ${esc(GAMES[k].name)}</button>`).join('')}</div></div>
+ <div class="panel"><h3><span class="ico" style="color:var(--glow2)">${I.filter}</span>Filter & Categorieën</h3>
+  <button class="fl ${UI.cat==='all'&&!UI.type?'on':''}" data-act="cat" data-v="all">${ic('g1')}<span>Alle kaarten</span><span class="n">${qsum(all)}</span></button>
+  ${cats.map(([n,c])=>{const ci=catIcon[n]||['▣','#46d3ff'];return `<button class="fl ${UI.cat===n?'on':''}" data-act="cat" data-v="${esc(n)}"><span class="em" style="background:${ci[1]}33;color:${ci[1]}">${ci[0]}</span><span>${esc(n)}</span><span class="n">${c}</span></button>`}).join('')}
+  <div class="sep"></div><div class="sub">Type${S.active==='mtg'?' / kleur':S.active==='ygo'?' / attribuut':''}</div>
+  ${showT.map(([t,c])=>{const m=tm(t);return `<button class="fl ${UI.type===t?'on':''}" data-act="type" data-v="${esc(t)}"><span class="em" style="background:${m[1]}33">${m[2]}</span><span>${esc(m[0])}</span><span class="n">${c}</span></button>`}).join('')||'<div class="more">Nog geen kaarten</div>'}
+  ${types.length>6?`<button class="more" data-act="acc" data-v="types">${UI.open.types?'▲ Minder':'▼ Meer…'}</button>`:''}
+  <div class="sep"></div>
+  ${acc('rar','Zeldzaamheid','star',rars,UI.rar)}${acc('set','Set','box',sets,UI.set)}
+ </div>
+ <div class="panel total"><div class="coin">€</div><div><div class="note" style="color:#cfe2ff">Totaalwaarde ${esc(g.name||'')}</div><div class="big">${eur(tot)}</div>${pctTxt(ch)}${S.decks.length>1?`<div class="note">Alle decks: ${eur(vsum(S.cards))}</div>`:''}</div></div>`}
+
+/* ============ views ============ */
+function featCard(){const f=filtered();if(!f.length)return null;let i=f.findIndex(c=>c.uid===UI.feat);if(i<0){i=0;UI.feat=f[0].uid}return {c:f[i],i,n:f.length}}
+function attacksHTML(c){
+ const parts=[];if(c.desc)parts.push(`<div style="white-space:pre-line">${esc(c.desc)}</div>`);
+ (c.attacks||[]).forEach(a=>parts.push(`<div style="margin-top:8px"><div class="atk"><span>${esc(a.n)}</span><span>${esc(a.d||'')}</span></div>${a.t?`<small class="note">${esc(a.t)}</small>`:''}</div>`));
+ return parts.join('')||'<span class="note">Geen omschrijving beschikbaar.</span>'}
+function priceCells(c,interactive){const sel=c.pv??(c.prices||[]).findIndex(p=>p.c==='EUR'&&p.v);
+ return `<div class="vals">${(c.prices||[]).map((p,i)=>`<div class="${i===sel?'sel':''}" ${interactive&&p.c==='EUR'&&p.v?`data-act="pv" data-v="${i}" style="cursor:pointer" title="Gebruik deze prijs voor de collectiewaarde"`:''}><small>${esc(p.l)}${p.c==='USD'?' ($)':''}</small><b>${money(p.v,p.c)}</b></div>`).join('')}</div>`}
+function detailInfo(c,interactive){const tr=cardTrend(c);
+ return `<div class="fi"><h2>${esc(c.name)}${rarGold(c.rarity)?`<span class="ico" style="color:var(--gold)">${I.star}</span>`:''}</h2>
+ <div class="setline">Set: <b>${esc(c.set||'—')}</b> ${c.number?'#'+esc(c.number):''}</div>
+ <div class="badges">${c.rarity?`<span class="bdg ${rarGold(c.rarity)?'gold':''}">${rarGold(c.rarity)?ic('star'):''}${esc(c.rarity)}</span>`:''}${(c.types||[]).map(t=>{const m=tm(t);return `<span class="bdg" style="border-color:${m[1]};background:${m[1]}22">${m[2]} ${esc(m[0])}</span>`}).join('')}${c.sub?`<span class="bdg">${esc(c.sub)}</span>`:''}${c.hp?`<span class="bdg">${esc(c.hp)}</span>`:''}${c.auth!=null?`<span class="bdg" style="border-color:${c.auth>=85?'#2ee37a':c.auth>=65?'#ffc53d':'#ff4d6d'}">${ic('shield')} Echtheid ${c.auth.toFixed(0)}%</span>`:''}</div>
+ <div class="box desc">${attacksHTML(c)}</div>
+ <div class="box"><h4>Waarde-indicatie <span class="note">· ${esc(c.src||'eigen waarde')}${interactive?' · klik een prijs om die te gebruiken':''}</span></h4>${priceCells(c,interactive)}
+  <div class="note" style="margin-top:6px">Aantal ${c.qty} · conditie ${esc(c.cond)} · totaal <b style="color:var(--gold)">${eur(val(c))}</b></div></div>
+ <div class="box trend"><h4 style="display:flex">Markttrend <span class="note" style="margin-left:6px">(${c.trend?.length>1?'Cardmarket gemiddelden':'eigen historie'})</span><span style="margin-left:auto">${pctTxt(pctChange(tr))}</span></h4>${trendSVG(tr)}</div></div>`}
+function emptyDeck(){return `<div class="empty"><h2 style="color:#fff">Nog geen kaarten in ${esc(GAMES[S.active]?.name)}</h2><p>Voeg kaarten toe via zoeken of scan ze met je camera.</p><div class="actions" style="justify-content:center"><button class="btn" data-act="addm">${ic('plus')} Kaart toevoegen</button><button class="btn sec" data-act="tab" data-v="scan">${ic('scan')} Scannen</button>${SAMPLES[S.active]?`<button class="btn sec" data-act="samples">Voorbeeldkaarten laden</button>`:''}</div></div>`}
+function tile(c,on){return `<div class="tile ${on?'on':''}" data-act="feat" data-v="${c.uid}" title="${esc(c.name)}">${img(c.imgSmall||c.img,c.name)}${c.qty>1?`<span class="q">×${c.qty}</span>`:''}${c.auth!=null?`<span class="au" style="color:${c.auth>=85?'#2ee37a':c.auth>=65?'#ffc53d':'#ff4d6d'}">${c.auth.toFixed(0)}%</span>`:''}<span class="pr">${eur(unit(c))}</span></div>`}
+function scanSummary(ls){
+ if(!ls)return `<div class="prev"><div class="corners"><i></i><i></i><i></i><i></i></div><div class="genback">KAART<br>SCANNER</div></div><p class="note" style="text-align:center;margin:0">Nog geen kaart gescand. Gebruik je camera of upload een foto.</p><button class="btn" data-act="tab" data-v="scan">${ic('scan')} Scan starten</button>`;
+ const p=ls.score;return `<div class="prev"><div class="corners"><i></i><i></i><i></i><i></i></div>${ls.thumb?`<img src="${ls.thumb}" alt="scan">`:''}</div>
+ <div class="recog">${ls.name?`<span class="ico" style="color:var(--ok)">${I.ok}</span> Kaart herkend: ${esc(ls.name)}`:'Kaart niet herkend'}</div>
+ <div class="box" style="margin:0"><h4>Echtheid <span class="note">(indicatie)</span></h4><div class="auth">${gauge(p)}<ul class="checks">${(ls.rows||[]).map(r=>`<li class="${r.s}"><span class="ico">${r.s==='ok'?I.ok:I.warn}</span><span>${esc(r.t)}</span></li>`).join('')}</ul></div><div class="verdict" style="color:${p>=85?'var(--ok)':p>=65?'var(--warn)':'var(--bad)'}">${verdict(p)}</div></div>
+ <button class="btn" data-act="tab" data-v="scan">${ic('scan')} Opnieuw scannen</button>`}
+const verdict=p=>p==null?'':p>=85?'Waarschijnlijk echt':p>=65?'Twijfel — controleer handmatig':'Verdacht — goed nakijken';
+function viewHome(){const fc=featCard(),all=filtered();
+ const cats=counts(deck(),c=>c.category),tq=qsum(deck())||1;
+ const top=[...deck()].sort((a,b)=>unit(b)-unit(a))[0];
+ return `<div class="home">
+ <section class="panel feat">${fc?`<div class="cardcol"><div class="cardframe tilt" data-act="open" data-v="${fc.c.uid}">${img(fc.c.img,fc.c.name)}</div><div class="pager"><button data-act="nav" data-v="-1" aria-label="Vorige">‹</button><span>${fc.i+1} / ${fc.n}</span><button data-act="nav" data-v="1" aria-label="Volgende">›</button></div><button class="btn sec" data-act="open" data-v="${fc.c.uid}">Bewerken</button></div>${detailInfo(fc.c,true)}`:`<div style="grid-column:1/-1">${deck().length?'<div class="empty">Geen kaarten voor dit filter.</div>':emptyDeck()}</div>`}</section>
+ <section class="panel scanmini"><h3><span class="ico" style="color:var(--glow2)">${I.scan}</span>Scan kaart</h3>${scanSummary(S.lastScan)}</section>
+ <section class="panel strip"><div class="bar"><h3>Mijn collectie (${qsum(all)} kaarten)</h3><label class="srch">${ic('search')}<input id="q1" data-in="q" value="${esc(UI.q)}" placeholder="Zoek op naam, set, nummer…"></label><button class="btn sec" data-act="addm">${ic('plus')} Toevoegen</button></div>
+  <div class="row" id="stripRow">${all.map(c=>`<div class="tile-w" style="flex:0 0 120px">${tile(c,fc&&c.uid===fc.c.uid)}</div>`).join('')||'<div class="note" style="padding:20px">Geen kaarten.</div>'}</div></section>
+ <section class="panel statmini"><h3><span class="ico" style="color:var(--glow2)">${I.bars}</span>Statistieken</h3>
+  <div style="display:flex;gap:14px;align-items:center">${donut(cats.map(([l,v],i)=>({l,v,col:CATCOL[i%8]})))}<ul class="legend" style="flex:1">${cats.map(([l,v],i)=>`<li><i style="background:${CATCOL[i%8]}"></i>${esc(l)}<b>${Math.round(v/tq*100)}%</b></li>`).join('')||'<li class="note">Nog geen data</li>'}</ul></div>
+  ${top?`<div class="sep"></div><div class="note">Meest waardevolle kaart</div><div style="display:flex;gap:12px;align-items:center;margin-top:6px;cursor:pointer" data-act="feat" data-v="${top.uid}"><div style="width:52px">${img(top.imgSmall||top.img,top.name,'thumb')}</div><div><div style="font-size:17px">${esc(top.name)}</div><div style="font-size:24px;font-weight:800;color:var(--gold)">${eur(unit(top))}</div></div></div>`:''}</section>
+ </div>`}
+function viewCol(){const all=filtered();
+ const body=UI.view==='list'?`<div class="scroll"><table><thead><tr><th></th><th>Naam</th><th>Set</th><th>#</th><th>Zeldzaamheid</th><th>Type</th><th class="r">Aantal</th><th class="r">Per stuk</th><th class="r">Totaal</th><th class="r">Echtheid</th></tr></thead><tbody>${all.map(c=>`<tr class="click" data-act="open" data-v="${c.uid}"><td>${img(c.imgSmall||c.img,c.name,'thumb')}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.set)}</td><td>${esc(c.number)}</td><td>${esc(c.rarity)}</td><td>${(c.types||[]).map(t=>tm(t)[2]).join(' ')}</td><td class="r">${c.qty}</td><td class="r">${eur(unit(c))}</td><td class="r"><b>${eur(val(c))}</b></td><td class="r">${c.auth!=null?c.auth.toFixed(0)+'%':'—'}</td></tr>`).join('')}</tbody></table></div>`
+ :`<div class="grid ${UI.view}">${all.map(c=>`<div><div class="tile" data-act="open" data-v="${c.uid}">${img(c.imgSmall||c.img,c.name)}${c.qty>1?`<span class="q">×${c.qty}</span>`:''}${c.auth!=null?`<span class="au" style="color:${c.auth>=85?'#2ee37a':c.auth>=65?'#ffc53d':'#ff4d6d'}">${c.auth.toFixed(0)}%</span>`:''}<span class="pr">${eur(unit(c))}</span></div>${UI.view==='g1'?`<div class="gname">${esc(c.name)}<small>${esc(c.set)} ${c.number?'#'+esc(c.number):''}</small></div>`:''}</div>`).join('')}</div>`;
+ return `<section class="panel page"><div class="bar"><h3>Mijn collectie — ${esc(GAMES[S.active]?.name)} (${qsum(all)} kaarten · ${eur(vsum(all))})</h3></div>
+ <div class="bar"><label class="srch">${ic('search')}<input id="q2" data-in="q" value="${esc(UI.q)}" placeholder="Zoek op naam, set, nummer…"></label>
+ <select data-ch="sort" aria-label="Sorteren">${[['value','Waarde (hoog → laag)'],['name','Naam (A–Z)'],['set','Set & nummer'],['rarity','Zeldzaamheid'],['recent','Laatst toegevoegd']].map(([k,l])=>`<option value="${k}" ${UI.sort===k?'selected':''}>${l}</option>`).join('')}</select>
+ <div class="vt">${[['g1','Grote kaarten'],['g2','Kleine kaarten'],['list','Lijst']].map(([k,l])=>`<button class="${UI.view===k?'on':''}" data-act="view" data-v="${k}" title="${l}" aria-label="${l}">${ic(k)}</button>`).join('')}</div>
+ <button class="btn" data-act="addm">${ic('plus')} Kaart toevoegen</button></div>
+ ${deck().length?(all.length?body:'<div class="empty">Geen kaarten voor dit filter.</div>'):emptyDeck()}</section>`}
+function viewVal(){const all=[...deck()].sort((a,b)=>val(b)-val(a));const api=GAMES[S.active]?.api;
+ const ch=all.map(c=>({c,p:pctChange(cardTrend(c))})).filter(x=>x.p!=null).sort((a,b)=>b.p-a.p);
+ const lr=S.lastRefresh[S.active];
+ return `<div class="kpis"><div class="panel kpi"><small>Totaalwaarde</small><b style="color:var(--gold)">${eur(vsum(all))}</b></div><div class="panel kpi"><small>Kaarten</small><b>${qsum(all)}</b></div><div class="panel kpi"><small>Gemiddeld per kaart</small><b>${eur(vsum(all)/(qsum(all)||1))}</b></div><div class="panel kpi"><small>Laatst ververst</small><b style="font-size:18px">${lr?new Date(lr).toLocaleString('nl-NL',{dateStyle:'medium',timeStyle:'short'}):'nooit'}</b></div></div>
+ <section class="panel page" style="margin-top:14px"><div class="bar"><h3>Waarde check — ${esc(GAMES[S.active]?.name)}</h3><span class="note">Bron: ${esc(GAMES[S.active]?.src)}</span><span style="flex:1"></span>
+ ${api?`<button class="btn gold" data-act="refreshAll" ${UI.busy?'disabled':''}>${ic('refresh')} Alle prijzen verversen</button>`:'<span class="note">Geen prijs-API voor dit spel: pas waarden aan per kaart.</span>'}</div>
+ ${UI.busy?`<div class="progress" style="margin-bottom:12px"><i style="width:${UI.busy.p}%"></i></div><div class="note">${esc(UI.busy.t)}</div>`:''}
+ ${ch.length?`<div class="stats" style="margin:8px 0 14px"><div class="box"><h4>Stijgers</h4>${ch.slice(0,5).filter(x=>x.p>0).map(x=>`<div class="hb" style="grid-template-columns:1fr 90px"><span>${esc(x.c.name)}</span><span class="v">${pctTxt(x.p)}</span></div>`).join('')||'<span class="note">—</span>'}</div><div class="box"><h4>Dalers</h4>${ch.slice(-5).reverse().filter(x=>x.p<0).map(x=>`<div class="hb" style="grid-template-columns:1fr 90px"><span>${esc(x.c.name)}</span><span class="v">${pctTxt(x.p)}</span></div>`).join('')||'<span class="note">—</span>'}</div></div>`:''}
+ ${all.length?`<div class="scroll"><table><thead><tr><th></th><th>Naam</th><th>Set</th><th>Prijsvariant</th><th class="r">Aantal</th><th class="r">Per stuk</th><th class="r">Totaal</th><th class="r">Trend</th></tr></thead><tbody>${all.map(c=>`<tr><td>${img(c.imgSmall||c.img,c.name,'thumb')}</td><td class="click" data-act="open" data-v="${c.uid}" style="cursor:pointer"><b>${esc(c.name)}</b><div class="note">${esc(c.rarity)}</div></td><td>${esc(c.set)} ${c.number?'#'+esc(c.number):''}</td>
+ <td><select data-ch="pvsel" data-uid="${c.uid}">${(c.prices||[]).map((p,i)=>p.c==='EUR'?`<option value="${i}" ${(c.pv??(c.prices||[]).findIndex(x=>x.c==='EUR'&&x.v))===i?'selected':''}>${esc(p.l)} — ${money(p.v,p.c)}</option>`:'').join('')}</select></td>
+ <td class="r">${c.qty}</td><td class="r">${eur(unit(c))}</td><td class="r"><b>${eur(val(c))}</b></td><td class="r">${pctTxt(pctChange(cardTrend(c)))||'—'}</td></tr>`).join('')}</tbody></table></div>`:emptyDeck()}
+ <p class="note">Prijzen zijn marktindicaties (Cardmarket-trend/gemiddelde in euro; $-prijzen tellen niet mee in de totaalwaarde). Conditie, taal en gradering beïnvloeden de echte verkoopprijs.</p></section>`}
+function viewStats(){const all=deck(),tq=qsum(all)||1,tv=vsum(all)||1;
+ const cats=counts(all,c=>c.category);
+ const byType=[...counts(all,c=>c.types)].map(([t])=>[t,vsum(all.filter(c=>(c.types||[]).includes(t)))]).sort((a,b)=>b[1]-a[1]);
+ const bySet=[...new Set(all.map(c=>c.set))].map(s=>[s,vsum(all.filter(c=>c.set===s)),qsum(all.filter(c=>c.set===s))]).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ const byRar=counts(all,c=>c.rarity);
+ const top=[...all].sort((a,b)=>unit(b)-unit(a)).slice(0,10);
+ const vh=(S.vh[S.active]||[]).map(h=>({l:new Date(h.t).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}),v:h.v}));
+ const mx=a=>Math.max(...a.map(x=>x[1]),1);
+ const auth=all.filter(c=>c.auth!=null);
+ return `<div class="kpis"><div class="panel kpi"><small>Totaalwaarde</small><b style="color:var(--gold)">${eur(vsum(all))}</b></div><div class="panel kpi"><small>Kaarten (uniek)</small><b>${qsum(all)} <small>(${all.length})</small></b></div><div class="panel kpi"><small>Sets</small><b>${new Set(all.map(c=>c.set)).size}</b></div><div class="panel kpi"><small>Echtheid gecontroleerd</small><b>${auth.length}</b>${auth.length?`<small>gem. ${(auth.reduce((s,c)=>s+c.auth,0)/auth.length).toFixed(0)}%</small>`:''}</div></div>
+ <div class="stats" style="margin-top:14px">
+ <section class="panel page"><h3>Verdeling per categorie</h3><div style="display:flex;gap:18px;align-items:center">${donut(cats.map(([l,v],i)=>({l,v,col:CATCOL[i%8]})),150)}<ul class="legend" style="flex:1">${cats.map(([l,v],i)=>`<li><i style="background:${CATCOL[i%8]}"></i>${esc(l)} (${v})<b>${Math.round(v/tq*100)}%</b></li>`).join('')}</ul></div></section>
+ <section class="panel page"><h3>Waarde per type</h3>${byType.map(([t,v])=>{const m=tm(t);return `<div class="hb"><span>${m[2]} ${esc(m[0])}</span><span class="t"><i style="width:${v/mx(byType)*100}%;background:${m[1]}"></i></span><span class="v">${eur(v)}</span></div>`}).join('')||'<p class="note">Geen data</p>'}</section>
+ <section class="panel page"><h3>Collectiewaarde in de tijd</h3><div class="trend">${trendSVG(vh,420,150)}</div><p class="note">Elke keer dat je prijzen ververst komt er een meetpunt bij.</p></section>
+ <section class="panel page"><h3>Top 10 waardevolste kaarten</h3>${top.map((c,i)=>`<div class="hb" style="grid-template-columns:26px 1fr 90px;cursor:pointer" data-act="open" data-v="${c.uid}"><b>${i+1}</b><span>${esc(c.name)} <span class="note">${esc(c.set)}</span></span><span class="v" style="color:var(--gold)">${eur(unit(c))}</span></div>`).join('')||'<p class="note">Geen data</p>'}</section>
+ <section class="panel page"><h3>Waarde per set (top 10)</h3>${bySet.map(([s,v,n])=>`<div class="hb" style="grid-template-columns:150px 1fr 90px"><span title="${esc(s)}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)} <span class="note">(${n})</span></span><span class="t"><i style="width:${v/mx(bySet)*100}%;background:linear-gradient(90deg,#1f6dff,#46d3ff)"></i></span><span class="v">${eur(v)}</span></div>`).join('')||'<p class="note">Geen data</p>'}</section>
+ <section class="panel page"><h3>Zeldzaamheid</h3>${byRar.map(([r,n])=>`<div class="hb"><span>${esc(r)}</span><span class="t"><i style="width:${n/mx(byRar)*100}%;background:${rarGold(r)?'#ffcc33':'#3aa0ff'}"></i></span><span class="v">${n}</span></div>`).join('')||'<p class="note">Geen data</p>'}</section>
+ </div>`}
+function gamesPicker(sel){return `<div class="games">${Object.entries(GAMES).map(([k,g])=>`<button class="game ${sel.includes(k)?'on':''}" data-act="gsel" data-v="${k}"><div class="sw" style="background:linear-gradient(135deg,${g.color},${g.color}55);box-shadow:0 0 12px ${g.color}66"></div><b>${esc(g.name)}</b><small>${g.api?'Automatisch: afbeeldingen & prijzen ('+esc(g.src)+')':'Handmatig invoeren'}</small></button>`).join('')}</div>`}
+function viewSet(){const n=S.cards.length;
+ return `<div class="stats"><section class="panel page" style="grid-column:1/-1"><h3>Mijn decks</h3><p class="note">Kies welke kaartspellen je verzamelt. Alleen gekozen decks verschijnen in de app; kaarten van uitgezette decks blijven bewaard.</p>${gamesPicker(S.decks)}</section>
+ <section class="panel page"><h3>Prijzen</h3><label class="mc"><input type="checkbox" data-ch="auto" ${S.autoRefresh?'checked':''}> <span>Prijzen automatisch verversen bij opstarten (max. 1× per dag)</span></label><p class="note">Bronnen: Pokémon via TCGdex (Cardmarket), fallback pokemontcg.io · Magic via Scryfall · Yu-Gi-Oh! via YGOPRODeck. Geen API-sleutel nodig.</p></section>
+ <section class="panel page"><h3>Gegevens</h3><p class="note">${n} kaarten opgeslagen in deze browser (localStorage). Maak af en toe een export als back-up.</p><div class="actions"><button class="btn sec" data-act="export">${ic('upload')} Exporteren (JSON)</button><button class="btn sec" data-act="import">Importeren</button>${SAMPLES[S.active]?`<button class="btn sec" data-act="samples">Voorbeeldkaarten laden</button>`:''}<button class="btn danger" data-act="reset">Alles wissen</button></div></section>
+ <section class="panel page"><h3>Over de echtheidsmeter</h3><p class="note">De meter vergelijkt je scan met de officiële afbeelding uit de database: kleurprofiel, opbouw/layout, drukscherpte en of de naam leesbaar klopt. Daarnaast tellen je eigen handmatige checks mee. Het is een <b>indicatie</b>, geen garantie: een goede namaak kan hoog scoren en een slechte foto laag. Voor dure kaarten: lichttest, loep (rozetpatroon) en vergelijken met een zeker echt exemplaar.</p></section></div>`}
+
+/* ============ scan page ============ */
+let stream=null;
+function viewScan(){return `<div class="scanpage"><section class="panel page"><h3><span class="ico" style="color:var(--glow2)">${I.scan}</span>Scan & Verify — ${esc(GAMES[S.active]?.name)}</h3>
+ <div class="camwrap" id="camwrap"><video id="vid" playsinline muted></video>${UI.scan?.img&&!stream?`<img class="still" src="${UI.scan.img}" alt="scan">`:''}<div class="guide" id="guide"><div class="corners"><i></i><i></i><i></i><i></i></div>${stream?'<div class="laser"></div>':''}</div><div class="camhint">${stream?'Leg de kaart precies in het kader · goed licht · geen schittering':'Start de camera of upload een foto van de voorkant'}</div></div>
+ <div class="actions">${stream?`<button class="btn gold" data-act="shot">${ic('scan')} Scannen</button><button class="btn sec" data-act="camstop">Camera stoppen</button>`:`<button class="btn" data-act="camstart">${ic('cam')} Camera starten</button>`}<button class="btn sec" data-act="upload">${ic('upload')} Foto uploaden</button></div>
+ <p class="note">Tip: op je telefoon werkt de achtercamera het best. Leg de kaart op een donkere ondergrond, zonder hoes of toploader, recht van boven.</p></section>
+ <section class="panel page" id="scanres">${scanRes()}</section></div>`}
+function scanRes(){const s=UI.scan;
+ if(!s)return `<h3>Resultaat</h3><p class="note">Nog niets gescand. Na het scannen leest de app de kaartnaam (OCR), zoekt de kaart op en vergelijkt je foto met het origineel.</p>`;
+ let h=`<h3>Resultaat</h3>`;
+ if(s.stage==='ocr')return h+`<p><span class="spin"></span> Kaartnaam lezen…</p>`;
+ if(s.stage==='search')return h+`<p><span class="spin"></span> Zoeken naar “${esc(s.q)}”…</p>`;
+ if(s.stage==='verify')return h+`<p><span class="spin"></span> Vergelijken met origineel…</p>`;
+ const api=GAMES[S.active]?.api;
+ if(s.stage==='pick'){
+  h+=`<p class="note">${s.ocrErr?'Tekstherkenning niet beschikbaar.':s.q?`Gelezen: <b>“${esc(s.q)}”</b>.`:'Geen naam kunnen lezen.'} ${api?'Kies de juiste kaart (let op set en nummer) of zoek zelf:':'Geef de kaart een naam:'}</p>
+  <div class="bar"><input class="inp" style="flex:1" id="scanq" data-in="scanq" value="${esc(s.q||'')}" placeholder="Kaartnaam"><button class="btn sec" data-act="${api?'scansearch':'scanmanual'}">${api?ic('search')+' Zoek':'Verder'}</button></div>`;
+  if(api)h+=s.cands.length?`<div class="cands">${s.cands.map(c=>`<div class="tile" data-act="pick" data-v="${esc(c.apiId)}" title="${esc(c.name)} — ${esc(c.sub)}">${img(c.img,c.name)}<span class="nm">${esc(c.sub)}</span></div>`).join('')}</div>`:`<p class="note">Geen kandidaten gevonden.</p>`;
+  return h+`<p class="note" style="margin-top:10px">Niet in de database? <button class="btn sec" data-act="scanmanual" style="min-height:32px;padding:4px 10px">Handmatig toevoegen met deze foto</button></p>`}
+ /* done */
+ const r=s.res,p=finalScore(r,s.manual),c=s.chosen;
+ h+=`<div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><img src="${s.img}" style="width:90px;border-radius:8px" alt="scan">${c?`<div style="width:90px">${img(c.imgSmall||c.img,c.name)}</div>`:''}<div><div class="recog" style="text-align:left">${c?esc(c.name):esc(s.q||'Onbekend')}</div><div class="note">${c?esc(c.set)+' #'+esc(c.number):'handmatige kaart'}</div>${c?`<div style="color:var(--gold);font-weight:700">${eur(unit(c))}</div>`:''}</div></div>
+ <div class="box"><h4>Echtheid <span class="note">(indicatie)</span></h4><div class="auth">${gauge(p,140)}<ul class="checks">${authRows(r).map(x=>`<li class="${x.s}"><span class="ico">${x.s==='ok'?I.ok:I.warn}</span><span>${esc(x.t)}</span></li>`).join('')}</ul></div><div class="verdict" style="margin-top:6px;color:${p>=85?'var(--ok)':p>=65?'var(--warn)':'var(--bad)'}">${verdict(p)}</div></div>
+ <div class="box"><h4>Handmatige checks <span class="note">(tellen mee voor 30%)</span></h4>${MANUAL.map(([k,t])=>`<div class="mc"><span>${t}</span><span class="tri"><button class="${s.manual[k]===1?'y':''}" data-act="mc" data-v="${k}:1" aria-label="Klopt">✓</button><button class="${s.manual[k]===0?'n':''}" data-act="mc" data-v="${k}:0" aria-label="Klopt niet">✗</button></span></div>`).join('')}</div>
+ <div class="actions"><button class="btn gold" data-act="scanadd">${ic('plus')} ${c&&S.cards.find(x=>x.game===S.active&&x.apiId===c.apiId)?'Echtheid opslaan bij kaart':'Toevoegen aan collectie'}</button><button class="btn sec" data-act="rescan">Andere kaart kiezen</button></div>`;
+ return h}
+const MANUAL=[['light','Lichttest: zaklamp erachter, niet te doorzichtig'],['tex','Textuur, glans en holo-patroon kloppen'],['font','Lettertype, spelling en symbolen kloppen'],['back','Achterkant: kleur en rand kloppen'],['feel','Dikte en stijfheid als een echte kaart']];
+function authRows(r){if(!r)return[];const rows=[];
+ rows.push(r.name==null?{s:'na',t:'Naam niet automatisch gelezen'}:{s:r.name>=.6?'ok':'no',t:r.name>=.6?'Naam komt overeen':'Naam wijkt af van database'});
+ rows.push(r.color==null?{s:'na',t:'Kleurprofiel: geen referentie'}:{s:r.color>=.62?'ok':'no',t:`Kleurprofiel ${Math.round(r.color*100)}% gelijk`});
+ rows.push(r.layout==null?{s:'na',t:'Layout: geen referentie'}:{s:r.layout>=.45?'ok':'no',t:`Opbouw/layout ${Math.round(r.layout*100)}% gelijk`});
+ rows.push({s:r.sharp>=.5?'ok':'no',t:r.sharp>=.5?'Scherpe druk, geen wazige kopie':'Wazig: slechte foto of kopie?'});
+ return rows}
+function finalScore(r,m){if(!r)return null;const parts=[[r.color,.32],[r.layout,.32],[r.sharp,.18],[r.name,.18]].filter(x=>x[0]!=null);
+ const w=parts.reduce((s,x)=>s+x[1],0)||1;let auto=parts.reduce((s,x)=>s+x[0]*x[1],0)/w;
+ const ans=Object.values(m||{});if(ans.length){const ms=ans.reduce((a,b)=>a+b,0)/ans.length;const mw=.3*ans.length/MANUAL.length;auto=auto*(1-mw)+ms*mw;if(ans.includes(0))auto=Math.min(auto,.7)}
+ return clamp(auto)*100}
+
+/* ---- image analysis ---- */
+function gridData(src,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);return x.getImageData(0,0,w,h).data}
+function hueHist(d){const h=new Float32Array(26);let n=0;for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),s=mx?(mx-mn)/mx:0;let hu=0;
+ if(mx!==mn){hu=mx===r?((g-b)/(mx-mn))%6:mx===g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;hu=(hu*60+360)%360}
+ h[Math.min(17,Math.floor(hu/20))]+=s;h[18+Math.min(7,Math.floor(s*8))]+=1;n++}
+ let a=0,b=0;for(let k=0;k<18;k++)a+=h[k];for(let k=18;k<26;k++)b+=h[k];for(let k=0;k<18;k++)h[k]/=a||1;for(let k=18;k<26;k++)h[k]/=b||1;return h}
+function histSim(a,b){let s1=0,s2=0;for(let k=0;k<18;k++)s1+=Math.min(a[k],b[k]);for(let k=18;k<26;k++)s2+=Math.min(a[k],b[k]);return s1*.7+s2*.3}
+function edges(d,w,h){const g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;const e=new Float32Array(w*h);
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;const gx=g[i+1-w]+2*g[i+1]+g[i+1+w]-g[i-1-w]-2*g[i-1]-g[i-1+w];const gy=g[i+w-1]+2*g[i+w]+g[i+w+1]-g[i-w-1]-2*g[i-w]-g[i-w+1];e[i]=Math.hypot(gx,gy)}
+ return {e,g}}
+function corr(a,b){const n=a.length;let ma=0,mb=0;for(let i=0;i<n;i++){ma+=a[i];mb+=b[i]}ma/=n;mb/=n;let s=0,sa=0,sb=0;for(let i=0;i<n;i++){const x=a[i]-ma,y=b[i]-mb;s+=x*y;sa+=x*x;sb+=y*y}return s/Math.sqrt(sa*sb||1)}
+function sharpness(c){const w=315,h=440,d=gridData(c,w,h);const g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
+ let s=0,s2=0,n=0;for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;const l=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w];s+=l;s2+=l*l;n++}const v=s2/n-(s/n)**2;return clamp((Math.log10(v+1)-1.3)/1.2)}
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=rej;i.src=src+(src.includes('?')?'&':'?')+'kk=1'})}
+function lev(a,b){const m=a.length,n=b.length;const d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+function nameSim(ocr,name){if(!ocr)return null;const o=ocr.toLowerCase().replace(/[^a-zà-ÿ0-9 ]/g,' ').replace(/\s+/g,' ').trim(),n=name.toLowerCase().replace(/[^a-zà-ÿ0-9 ]/g,' ').replace(/\s+/g,' ').trim();if(!o)return null;if(o.includes(n)||n.includes(o)&&o.length>3)return 1;
+ let best=0;o.split(' ').forEach((_,i,arr)=>{for(let k=1;k<=Math.min(4,arr.length-i);k++){const s=arr.slice(i,i+k).join(' ');best=Math.max(best,1-lev(s,n)/Math.max(s.length,n.length))}});return best}
+async function computeAuth(canvas,card,ocr){
+ const r={color:null,layout:null,sharp:sharpness(canvas),name:card?nameSim(ocr,card.name):null};
+ if(card?.img){try{const ref=await loadImg(card.img);const W=48,H=67;
+  const a=gridData(canvas,W,H),b=gridData(ref,W,H);r.color=clamp((histSim(hueHist(a),hueHist(b))-.35)/.55);
+  const ea=edges(a,W,H),eb=edges(b,W,H);const c1=corr(ea.e,eb.e),c2=corr(ea.g,eb.g);r.layout=clamp(((c1+c2)/2-.08)/.6);
+ }catch(e){/* CORS of laadfout: geen referentie */}}
+ return r}
+/* ---- OCR ---- */
+let tessP=null;
+function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{if(window.Tesseract)return res(window.Tesseract);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>res(window.Tesseract);s.onerror=()=>{tessP=null;rej(new Error('OCR laden mislukt'))};document.head.appendChild(s)}))}
+async function ocr(c){const T=await loadTess();const sx=c.width*.03,sy=c.height*.025,sw=c.width*.8,sh=c.height*.12;const b=document.createElement('canvas');b.width=sw*2;b.height=sh*2;const x=b.getContext('2d');x.filter='grayscale(1) contrast(1.7)';x.drawImage(c,sx,sy,sw,sh,0,0,b.width,b.height);const r=await T.recognize(b,'eng');return r.data.text||''}
+function bestLine(t){const stop=/^(stage\d?|basic|hp\d*|evolves|from|put|this|on|lv|level|\d+)$/i;
+ const lines=(t||'').split('\n').map(l=>l.replace(/[^A-Za-zÀ-ÿ'\-\s.,&]/g,' ').split(/\s+/).filter(w=>w.length>1&&!stop.test(w)).join(' ').trim()).filter(l=>l.length>2);
+ return (lines.sort((a,b)=>b.length-a.length)[0]||'').slice(0,40)}
+async function processScan(c){
+ UI.scan={canvas:c,img:c.toDataURL('image/jpeg',.85),stage:'ocr',q:'',cands:[],chosen:null,res:null,manual:{}};camStop();render();
+ let text='';try{text=await ocr(c)}catch(e){UI.scan.ocrErr=true}
+ UI.scan.ocr=text;UI.scan.q=bestLine(text);
+ if(GAMES[S.active]?.api&&UI.scan.q){UI.scan.stage='search';renderScan();await scanSearch(UI.scan.q)}
+ UI.scan.stage='pick';renderScan()}
+async function scanSearch(q){const ad=AD[S.active];if(!ad||!q)return;
+ try{UI.scan.cands=await ad.search(q)}catch(e){UI.scan.cands=[]}
+ if(!UI.scan.cands.length){const w=q.split(' ').sort((a,b)=>b.length-a.length)[0];if(w&&w!==q)try{UI.scan.cands=await ad.search(w)}catch(e){}}}
+function renderScan(){const el=$('#scanres');if(el)el.innerHTML=scanRes();else render()}
+function thumbOf(dataUrl,w=200){return new Promise(res=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=w*88/63;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.75))};i.onerror=()=>res('');i.src=dataUrl})}
+async function finishScan(){const s=UI.scan;const p=finalScore(s.res,s.manual);
+ S.lastScan={thumb:await thumbOf(s.img),name:s.chosen?.name||s.q||'',score:p,rows:authRows(s.res)};save()}
+async function camStart(){
+ if(!navigator.mediaDevices?.getUserMedia)return toast('Camera niet beschikbaar in deze browser — gebruik "Foto uploaden"','bad');
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});render()}
+ catch(e){stream=null;toast('Geen toegang tot camera ('+e.name+') — gebruik "Foto uploaden"','bad')}}
+function camStop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function attachCam(){const v=$('#vid');if(v&&stream){v.srcObject=stream;v.play().catch(()=>{})}}
+function capture(){const v=$('#vid'),w=$('#camwrap'),g=$('#guide');if(!stream||!v?.videoWidth)return toast('Camera is nog niet klaar');
+ const W=w.clientWidth,H=w.clientHeight,vw=v.videoWidth,vh=v.videoHeight,s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;
+ const gr=g.getBoundingClientRect(),wr=w.getBoundingClientRect();
+ const c=document.createElement('canvas');c.width=630;c.height=880;c.getContext('2d').drawImage(v,(gr.left-wr.left-ox)/s,(gr.top-wr.top-oy)/s,gr.width/s,gr.height/s,0,0,630,880);processScan(c)}
+function fromFile(f){const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=630;c.height=880;const ar=63/88;let sw=i.width,sh=i.height;if(sw/sh>ar)sw=sh*ar;else sh=sw/ar;
+ c.getContext('2d').drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,0,0,630,880);URL.revokeObjectURL(i.src);processScan(c)};i.onerror=()=>toast('Kon afbeelding niet lezen','bad');i.src=URL.createObjectURL(f)}
+
+/* ============ modals ============ */
+function renderModal(){const m=UI.modal,ov=$('#ov');if(!m){ov.innerHTML='';return}
+ let h='';
+ if(m.type==='onboard'){h=`<div class="panel modal"><div class="logo" style="margin-bottom:6px">${logo()}<div><b>Welkom bij Kaartkluis</b><i>Card Deck Manager</i></div></div>
+  <h2 style="margin:14px 0 4px">Welke kaartspellen verzamel je?</h2><p class="note">Kies alleen wat je hebt, dan blijft de app overzichtelijk. Later kun je via Instellingen decks toevoegen of weghalen.</p>
+  ${gamesPicker(UI.obSel)}<label class="mc"><input type="checkbox" data-ch="obs" ${UI.obSamples?'checked':''}><span>Laad een paar voorbeeldkaarten (met echte prijzen) zodat je meteen kunt rondkijken</span></label>
+  <div class="actions" style="justify-content:flex-end"><button class="btn gold" data-act="obstart" ${UI.obSel.length?'':'disabled'}>Start met ${UI.obSel.length} deck${UI.obSel.length===1?'':'s'}</button></div></div>`}
+ if(m.type==='card'){const c=S.cards.find(x=>x.uid===m.uid);if(!c){UI.modal=null;return renderModal()}
+  h=`<div class="panel modal"><button class="x" data-act="close" aria-label="Sluiten">×</button><div class="mdet"><div><div class="cardframe tilt">${img(c.img,c.name)}</div>
+  <div class="box"><h4>Mijn exemplaar</h4><div class="mc"><span>Aantal</span><span class="qty"><button data-act="qty" data-v="-1">−</button><b style="min-width:30px;text-align:center">${c.qty}</b><button data-act="qty" data-v="1">+</button></span></div>
+  <div class="mc"><span>Conditie</span><select data-ch="cond">${['M','NM','EX','GD','LP','PL','PO'].map(k=>`<option ${c.cond===k?'selected':''}>${k}</option>`).join('')}</select></div>
+  ${!GAMES[c.game].api||!c.apiId?`<div class="mc"><span>Eigen waarde €</span><input class="inp" style="width:110px" type="number" step="0.01" min="0" data-ch="mval" value="${unit(c)||''}"></div>`:''}
+  <label class="note" style="display:block;margin-top:6px">Notitie<textarea class="inp" style="width:100%;min-height:60px" data-ch="note">${esc(c.note||'')}</textarea></label></div>
+  <div class="actions">${c.apiId?`<button class="btn sec" data-act="refreshOne">${ic('refresh')} Prijs verversen</button>`:''}<button class="btn sec" data-act="featme">Uitlichten op Home</button><button class="btn danger" data-act="del">Verwijderen</button></div></div>
+  <div>${detailInfo(c,true)}</div></div></div>`}
+ if(m.type==='add'){const g=GAMES[S.active];
+  h=`<div class="panel modal"><button class="x" data-act="close" aria-label="Sluiten">×</button><h2 style="margin:0 0 10px">Kaart toevoegen — ${esc(g.name)}</h2>
+  ${g.api?`<div class="vt" style="margin-bottom:12px"><button class="${m.mode==='api'?'on':''}" style="width:auto;padding:0 12px" data-act="amode" data-v="api">Zoeken in database</button><button class="${m.mode==='manual'?'on':''}" style="width:auto;padding:0 12px" data-act="amode" data-v="manual">Handmatig</button></div>`:''}
+  ${m.mode==='api'&&g.api?`<div class="bar"><label class="srch">${ic('search')}<input id="addq" data-in="addq" value="${esc(m.q)}" placeholder="Kaartnaam, bv. ${S.active==='pokemon'?'Charizard':S.active==='mtg'?'Lightning Bolt':'Dark Magician'}"></label><button class="btn" data-act="asearch">Zoeken</button></div>
+   <p class="note">Klik op een kaart om hem toe te voegen (nog eens klikken = aantal +1). Let op set en nummer: elke druk heeft een eigen prijs.</p>
+   ${m.loading?'<p><span class="spin"></span> Zoeken…</p>':m.err?`<p class="note" style="color:var(--bad)">${esc(m.err)}</p>`:`<div class="cands" style="max-height:55vh;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">${m.results.map(c=>`<div class="tile" data-act="apick" data-v="${esc(c.apiId)}" title="${esc(c.name)} — ${esc(c.sub)}">${img(c.img,c.name)}<span class="nm">${esc(c.name)}<br>${esc(c.sub)}</span></div>`).join('')}</div>`}`
+  :`<form class="form" id="mform"><label>Naam*<input class="inp" name="name" required></label><label>Set<input class="inp" name="set"></label><label>Nummer<input class="inp" name="number"></label><label>Zeldzaamheid<input class="inp" name="rarity" placeholder="bv. Rare, Holo, Secret"></label><label>Categorie<input class="inp" name="category" placeholder="bv. Character, Action"></label><label>Type / kleur<input class="inp" name="type"></label><label>Waarde (€)<input class="inp" name="value" type="number" step="0.01" min="0"></label><label>Aantal<input class="inp" name="qty" type="number" min="1" value="1"></label><label style="grid-column:1/-1">Omschrijving<textarea class="inp" name="desc"></textarea></label>
+   <div style="grid-column:1/-1" class="actions"><button type="button" class="btn sec" data-act="mimg">${ic('upload')} Afbeelding kiezen</button><span class="note" id="mimgok">${m.img?'✓ afbeelding gekozen':''}</span><span style="flex:1"></span><button class="btn gold" type="submit">Toevoegen</button></div></form>`}</div>`}
+ if(m.type==='confirm')h=`<div class="panel modal" style="width:min(460px,100%)"><h3>${esc(m.title)}</h3><p>${esc(m.text)}</p><div class="actions" style="justify-content:flex-end"><button class="btn sec" data-act="close">Annuleren</button><button class="btn danger" data-act="confirmok">${esc(m.ok||'Ja')}</button></div></div>`;
+ if(m.type==='export')h=`<div class="panel modal"><button class="x" data-act="close">×</button><h3>Export</h3><p class="note">Als downloaden niet lukt: kopieer de tekst en bewaar hem als .json-bestand.</p><textarea class="inp" style="width:100%;height:50vh" readonly id="exptxt">${esc(JSON.stringify(S))}</textarea><div class="actions"><button class="btn" data-act="copyexp">Kopiëren</button><button class="btn sec" data-act="dlexp">Downloaden</button></div></div>`;
+ ov.innerHTML=`<div class="ov" data-act="${m.type==='onboard'?'':'bg'}">${h}</div>`;
+ const f=$('#mform');if(f)f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));const v=num(d.value);
+  const c=addCard(S.active,{apiId:null,name:d.name,set:d.set,number:d.number,rarity:d.rarity,category:d.category||'Overig',types:d.type?[d.type]:[],sub:'',hp:'',desc:d.desc,attacks:[],img:m.img||'',imgSmall:m.img||'',prices:[{l:'Eigen waarde',v,c:'EUR'}],trend:[],src:'eigen waarde'});
+  c.qty=Math.max(1,parseInt(d.qty)||1);if(m.auth!=null)c.auth=m.auth;UI.feat=c.uid;UI.modal=null;save();render()};
+}
+
+/* ============ render ============ */
+function render(){
+ const ae=document.activeElement,id=ae?.id,ss=ae?.selectionStart;
+ renderTop();renderSide();
+ const v={home:viewHome,col:viewCol,scan:viewScan,val:viewVal,stats:viewStats,set:viewSet}[UI.tab];
+ $('#main').innerHTML=S.active?v():'';
+ if(UI.tab==='scan')attachCam();
+ renderModal();
+ if(id){const el=document.getElementById(id);if(el&&el!==ae){el.focus();try{el.setSelectionRange(ss,ss)}catch(e){}}}
+ if(UI.tab==='home'){const on=document.querySelector('#stripRow .tile.on');on&&on.scrollIntoView({block:'nearest',inline:'nearest'})}
+}
+
+/* ============ prices ============ */
+async function refreshCard(c){const n=await AD[c.game].get(c.apiId);Object.assign(c,{prices:n.prices,trend:n.trend,img:n.img||c.img,imgSmall:n.imgSmall||c.imgSmall,rarity:n.rarity||c.rarity,src:n.src});
+ c.hist=(c.hist||[]).concat({t:Date.now(),v:unit(c)}).slice(-60)}
+async function refreshAll(game=S.active,quiet){if(UI.busy||!GAMES[game]?.api)return;const list=S.cards.filter(c=>c.game===game&&c.apiId);
+ UI.busy={p:0,t:'Starten…'};if(!quiet)render();let ok=0;
+ for(let i=0;i<list.length;i++){UI.busy={p:Math.round(i/list.length*100),t:`${i+1}/${list.length}: ${list[i].name}`};if(UI.tab==='val'&&!quiet)render();
+  try{await refreshCard(list[i]);ok++}catch(e){}await sleep(game==='mtg'?110:60)}
+ S.vh[game]=(S.vh[game]||[]).concat({t:Date.now(),v:vsum(S.cards.filter(c=>c.game===game))}).slice(-120);S.lastRefresh[game]=Date.now();
+ UI.busy=null;save();render();toast(`Prijzen ververst: ${ok}/${list.length} kaarten`)}
+async function loadSamples(games){for(const g of games){if(!SAMPLES[g])continue;let n=0;
+ for(const s of SAMPLES[g]){try{const c=await fetchSample(g,s);addCard(g,c,true);n++;save();if(g===S.active)render()}catch(e){}await sleep(80)}
+ S.vh[g]=[{t:Date.now(),v:vsum(S.cards.filter(c=>c.game===g))}];S.lastRefresh[g]=Date.now();toast(`${n} voorbeeldkaarten geladen voor ${GAMES[g].name}`)}
+ save();render()}
+
+/* ============ actions ============ */
+const A={
+ tab:v=>{if(v!=='scan')camStop();UI.tab=v;render();window.scrollTo({top:0})},
+ deck:v=>{camStop();S.active=v;UI.cat='all';UI.type=UI.rar=UI.set=null;UI.feat=null;UI.q='';UI.scan=null;save();render()},
+ cat:v=>{UI.cat=v;if(v==='all')UI.type=null;render()},
+ type:v=>{UI.type=UI.type===v?null:v;render()},
+ rar:v=>{UI.rar=v||null;render()},set:v=>{UI.set=v||null;render()},
+ acc:v=>{UI.open[v]=!UI.open[v];render()},
+ feat:v=>{UI.feat=v;if(UI.tab!=='home')UI.tab='home';render()},
+ nav:v=>{const f=filtered();if(!f.length)return;let i=f.findIndex(c=>c.uid===UI.feat);i=(i+ +v+f.length)%f.length;UI.feat=f[i].uid;render()},
+ view:v=>{UI.view=v;render()},
+ open:v=>{UI.modal={type:'card',uid:v};render()},
+ close:()=>{UI.modal=null;render()},
+ bg:(v,t,e)=>{if(e.target===t){UI.modal=null;render()}},
+ pv:v=>{const c=UI.modal?.type==='card'?S.cards.find(x=>x.uid===UI.modal.uid):S.cards.find(x=>x.uid===UI.feat);if(c){c.pv=+v;save();render()}},
+ qty:v=>{const c=S.cards.find(x=>x.uid===UI.modal.uid);c.qty=Math.max(1,c.qty+ +v);save();render()},
+ del:()=>{const c=S.cards.find(x=>x.uid===UI.modal.uid);UI.modal={type:'confirm',title:'Kaart verwijderen?',text:`${c.name} (${c.qty}×) wordt uit je collectie gehaald.`,ok:'Verwijderen',fn:()=>{S.cards=S.cards.filter(x=>x!==c);save()}};render()},
+ confirmok:()=>{const f=UI.modal.fn;UI.modal=null;f();render()},
+ featme:()=>{UI.feat=UI.modal.uid;UI.modal=null;UI.tab='home';UI.cat='all';UI.type=UI.rar=UI.set=null;UI.q='';render()},
+ refreshOne:async()=>{const c=S.cards.find(x=>x.uid===UI.modal.uid);try{await refreshCard(c);save();toast('Prijs bijgewerkt')}catch(e){toast('Verversen mislukt: '+e.message,'bad')}render()},
+ refreshAll:()=>refreshAll(),
+ addm:()=>{UI.modal={type:'add',mode:GAMES[S.active].api?'api':'manual',q:'',results:[],loading:false};render();setTimeout(()=>$('#addq')?.focus(),30)},
+ amode:v=>{UI.modal.mode=v;render()},
+ asearch:async()=>{const m=UI.modal;if(!m.q.trim())return;m.loading=true;m.err=null;render();try{m.results=await AD[S.active].search(m.q.trim());if(!m.results.length)m.err='Niets gevonden. Probeer de Engelse naam of een deel van de naam.'}catch(e){m.results=[];m.err='Zoeken mislukt ('+e.message+'). Ben je online?'}m.loading=false;render()},
+ apick:async(v,t)=>{t.style.opacity=.4;try{const n=await AD[S.active].get(v);const c=addCard(S.active,n);UI.feat=c.uid;save();renderSide()}catch(e){toast('Ophalen mislukt: '+e.message,'bad')}t.style.opacity=1},
+ mimg:()=>$('#fileImg').click(),
+ gsel:v=>{const arr=UI.modal?.type==='onboard'?UI.obSel:S.decks;const i=arr.indexOf(v);if(i>=0){if(arr.length===1)return toast('Kies minstens één deck');arr.splice(i,1)}else arr.push(v);
+  if(UI.modal?.type!=='onboard'){if(!S.decks.includes(S.active))S.active=S.decks[0];save()}render()},
+ obstart:()=>{S.decks=Object.keys(GAMES).filter(k=>UI.obSel.includes(k));S.active=S.decks[0];S.setup=true;UI.modal=null;save();render();if(UI.obSamples)loadSamples(S.decks.filter(k=>SAMPLES[k]))},
+ samples:()=>loadSamples([S.active]),
+ export:()=>{UI.modal={type:'export'};render()},
+ copyexp:async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Gekopieerd')}catch(e){$('#exptxt').select();toast('Selecteer en kopieer met Ctrl+C')}},
+ dlexp:()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='kaartkluis-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()}catch(e){toast('Downloaden niet toegestaan, kopieer de tekst','bad')}},
+ import:()=>$('#fileImport').click(),
+ reset:()=>{UI.modal={type:'confirm',title:'Alles wissen?',text:'Alle kaarten, decks en instellingen worden verwijderd. Maak eerst een export als je twijfelt.',ok:'Alles wissen',fn:()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};render()},
+ camstart:()=>camStart(),camstop:()=>{camStop();render()},shot:()=>capture(),upload:()=>$('#fileScan').click(),
+ scansearch:async()=>{UI.scan.stage='search';renderScan();await scanSearch(UI.scan.q);UI.scan.stage='pick';renderScan()},
+ pick:async v=>{const s=UI.scan;s.stage='verify';renderScan();try{s.chosen=await AD[S.active].get(v);s.res=await computeAuth(s.canvas,s.chosen,s.ocr)}catch(e){toast('Ophalen mislukt: '+e.message,'bad');s.stage='pick';return renderScan()}
+  s.stage='done';await finishScan();renderScan()},
+ scanmanual:async()=>{const s=UI.scan;s.chosen=null;s.res=await computeAuth(s.canvas,null,null);s.stage='done';await finishScan();renderScan()},
+ rescan:()=>{UI.scan.stage='pick';UI.scan.manual={};renderScan()},
+ mc:async v=>{const [k,x]=v.split(':');const m=UI.scan.manual;if(m[k]===+x)delete m[k];else m[k]=+x;await finishScan();renderScan()},
+ scanadd:async()=>{const s=UI.scan,p=finalScore(s.res,s.manual);
+  if(s.chosen){const ex=S.cards.find(x=>x.game===S.active&&x.apiId===s.chosen.apiId);const c=ex||addCard(S.active,s.chosen);c.auth=p;UI.feat=c.uid;if(ex)toast('Echtheid opgeslagen bij '+c.name);save();UI.tab='home';render()}
+  else{UI.modal={type:'add',mode:'manual',q:'',results:[],img:await thumbOf(s.img,300),auth:p};render();setTimeout(()=>{const n=document.querySelector('#mform [name=name]');if(n)n.value=s.q||''},20)}},
+};
+const IN={q:v=>{UI.q=v;render()},addq:v=>{UI.modal.q=v},scanq:v=>{UI.scan.q=v}};
+const CH={sort:v=>{UI.sort=v;render()},auto:(v,t)=>{S.autoRefresh=t.checked;save()},obs:(v,t)=>{UI.obSamples=t.checked},
+ pvsel:(v,t)=>{const c=S.cards.find(x=>x.uid===t.dataset.uid);c.pv=+v;save();render()},
+ cond:v=>{S.cards.find(x=>x.uid===UI.modal.uid).cond=v;save()},note:v=>{S.cards.find(x=>x.uid===UI.modal.uid).note=v;save()},
+ mval:v=>{const c=S.cards.find(x=>x.uid===UI.modal.uid);c.prices=[{l:'Eigen waarde',v:num(v),c:'EUR'}];c.pv=0;c.hist=(c.hist||[]).concat({t:Date.now(),v:num(v)});save();render()}};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||!t.dataset.act)return;const f=A[t.dataset.act];if(f){f(t.dataset.v,t,e)}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.in)IN[t.dataset.in]?.(t.value,t)});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.ch)CH[t.dataset.ch]?.(t.value,t)});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.id==='addq'){e.preventDefault();A.asearch()}
+ if(e.key==='Enter'&&e.target.id==='scanq'){e.preventDefault();GAMES[S.active]?.api?A.scansearch():A.scanmanual()}
+ if(e.key==='Escape'&&UI.modal&&UI.modal.type!=='onboard'){UI.modal=null;render()}
+ if(UI.tab==='home'&&!UI.modal&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){if(e.key==='ArrowRight')A.nav(1);if(e.key==='ArrowLeft')A.nav(-1)}});
+document.addEventListener('mousemove',e=>{const t=e.target.closest('.tilt');if(!t)return;const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ t.style.setProperty('--ry',((x-.5)*14)+'deg');t.style.setProperty('--rx',((.5-y)*14)+'deg');t.style.setProperty('--mx',x*100+'%');t.style.setProperty('--my',y*100+'%')});
+document.addEventListener('mouseout',e=>{const t=e.target.closest?.('.tilt');if(t&&!t.contains(e.relatedTarget)){t.style.setProperty('--rx','0deg');t.style.setProperty('--ry','0deg')}});
+$('#fileScan').onchange=e=>{const f=e.target.files[0];if(f)fromFile(f);e.target.value=''};
+$('#fileImg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{UI.modal.img=await thumbOf(r.result,300);const s=$('#mimgok');if(s)s.textContent='✓ afbeelding gekozen'};r.readAsDataURL(f);e.target.value=''};
+$('#fileImport').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.cards))throw 0;S=Object.assign(S,d);save();UI.modal=null;render();toast(`${d.cards.length} kaarten geïmporteerd`)}catch(x){toast('Geen geldig Kaartkluis-bestand','bad')}};r.readAsText(f);e.target.value=''};
+window.addEventListener('online',renderTop);window.addEventListener('offline',renderTop);
+setInterval(renderTop,20000);
+
+/* ============ start ============ */
+if(!S.setup||!S.decks.length){UI.obSel=['pokemon'];UI.modal={type:'onboard'}}
+else if(!S.decks.includes(S.active))S.active=S.decks[0];
+render();
+if(S.setup&&S.autoRefresh&&navigator.onLine)setTimeout(async()=>{for(const g of S.decks){if(GAMES[g].api&&Date.now()-(S.lastRefresh[g]||0)>864e5&&S.cards.some(c=>c.game===g&&c.apiId))await refreshAll(g,true)}},1500);
+}
+</script>
+</body>
+</html>
