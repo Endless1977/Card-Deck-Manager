@@ -8,6 +8,7 @@
 <style>
 :root{--bg:#040a1c;--p1:#0c1d42;--p2:#081430;--line:#1f56b0;--glow:#2aa8ff;--glow2:#46d3ff;--txt:#e8f1ff;--mut:#8ea6cf;--ok:#2ee37a;--warn:#ffc53d;--bad:#ff4d6d;--gold:#ffcc33;--r:16px}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;min-height:100%;color:var(--txt);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(1200px 700px at 70% -10%,#0f2f6e66,transparent),radial-gradient(900px 600px at 0% 100%,#0a3a7a44,transparent),var(--bg);background-attachment:fixed}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -161,6 +162,8 @@ select:focus,.inp:focus,.srch:focus-within{border-color:var(--glow2);box-shadow:
 .tri{display:flex;gap:3px}
 .tri button{width:32px;height:30px;border-radius:7px;border:1px solid #1d4b9a;background:#0a1a3c;font-weight:700}
 .tri button.y{background:#0f5a32;border-color:var(--ok)}.tri button.n{background:#5a0f20;border-color:var(--bad)}
+.shutter{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle,#fff 0 55%,#cfe2ff 56%);border:5px solid var(--glow2);box-shadow:0 0 22px #2aa8ffaa}.shutter:active{transform:scale(.93)}
+.rm .camwrap{height:58vh}
 .spin{width:22px;height:22px;border:3px solid #1d4b9a;border-top-color:var(--glow2);border-radius:50%;animation:rot .8s linear infinite;display:inline-block;vertical-align:middle}
 @keyframes rot{to{transform:rotate(360deg)}}
 .progress{height:8px;background:#0a1a3c;border-radius:9px;overflow:hidden;border:1px solid #1d4b9a}
@@ -386,10 +389,10 @@ function donut(parts,size=110){const tot=parts.reduce((s,p)=>s+p.v,0)||1,r=40,C=
 /* ============ header & sidebar ============ */
 const TABS=[['home','Home','home'],['col','Mijn Collectie','cards'],['scan','Scan & Verify','scan'],['val','Waarde Check','euro'],['stats','Statistieken','bars'],['set','Instellingen','gear']];
 function logo(){return `<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#46d3ff"/><stop offset="1" stop-color="#1f4fd8"/></linearGradient></defs><rect x="6" y="10" width="24" height="34" rx="4" fill="#0b2a66" stroke="#46d3ff" stroke-width="2" transform="rotate(-14 18 27)"/><rect x="18" y="6" width="26" height="36" rx="4" fill="url(#lg)" stroke="#bfe9ff" stroke-width="2"/><path d="m31 14 2.6 5.4 5.9.7-4.4 4 1.2 5.8-5.3-2.9-5.3 2.9 1.2-5.8-4.4-4 5.9-.7z" fill="#ffcc33" stroke="#7a5200" stroke-width="1"/></svg>`}
-function renderTop(){const d=new Date();
+function renderTop(){if(!$('#top'))return;const d=new Date();
  $('#top').innerHTML=`<div class="logo">${logo()}<div><b>Kaartkluis</b><i>Card Deck Manager</i></div></div>
  <nav class="nav">${TABS.map(([k,l,i])=>`<button data-act="tab" data-v="${k}" class="${UI.tab===k?'on':''}">${ic(i)}<span>${l}</span></button>`).join('')}</nav>
- <div class="clock">${d.toLocaleDateString('nl-NL',{day:'2-digit',month:'2-digit',year:'numeric'})}<b>${d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</b><span class="dot ${navigator.onLine?'':'off'}"></span>${navigator.onLine?'Online':'Offline'}</div>`}
+ <div class="clock">${d.toLocaleDateString('nl-NL',{day:'2-digit',month:'2-digit',year:'numeric'})}<b>${d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</b><span class="dot ${navigator.onLine?'':'off'}"></span>${navigator.onLine?'Online':'Offline'}${R.status!=='uit'?`<br><button data-act="pair" style="color:${R.status==='gekoppeld'?'var(--ok)':R.status==='fout'?'var(--bad)':'var(--mut)'};font-size:13px;padding:2px 0">📱 ${R.status==='gekoppeld'?'Telefoon gekoppeld':R.status==='fout'?'Koppeling fout':'Wacht op telefoon'}</button>`:''}</div>`}
 function renderSide(){
  const all=deck(),g=GAMES[S.active]||{};
  const cats=counts(all,c=>c.category);const ord=g.order||[];cats.sort((a,b)=>{const ia=ord.indexOf(a[0]),ib=ord.indexOf(b[0]);return (ia<0?99:ia)-(ib<0?99:ib)||b[1]-a[1]});
@@ -490,6 +493,7 @@ function gamesPicker(sel){return `<div class="games">${Object.entries(GAMES).map
 function viewSet(){const n=S.cards.length;
  return `<div class="stats"><section class="panel page" style="grid-column:1/-1"><h3>Mijn decks</h3><p class="note">Kies welke kaartspellen je verzamelt. Alleen gekozen decks verschijnen in de app; kaarten van uitgezette decks blijven bewaard.</p>${gamesPicker(S.decks)}</section>
  <section class="panel page"><h3>Prijzen</h3><label class="mc"><input type="checkbox" data-ch="auto" ${S.autoRefresh?'checked':''}> <span>Prijzen automatisch verversen bij opstarten (max. 1× per dag)</span></label><p class="note">Bronnen: Pokémon via TCGdex (Cardmarket), fallback pokemontcg.io · Magic via Scryfall · Yu-Gi-Oh! via YGOPRODeck. Geen API-sleutel nodig.</p></section>
+ <section class="panel page"><h3>📱 Telefoon / tablet als scanner</h3><p class="note">Gebruik je telefoon of tablet als draadloze kaartscanner voor deze pc. Status: <b>${esc(R.status)}</b>.</p><div class="actions"><button class="btn" data-act="pair">Koppelen</button></div></section>
  <section class="panel page"><h3>Gegevens</h3><p class="note">${n} kaarten opgeslagen in deze browser (localStorage). Maak af en toe een export als back-up.</p><div class="actions"><button class="btn sec" data-act="export">${ic('upload')} Exporteren (JSON)</button><button class="btn sec" data-act="import">Importeren</button>${SAMPLES[S.active]?`<button class="btn sec" data-act="samples">Voorbeeldkaarten laden</button>`:''}<button class="btn danger" data-act="reset">Alles wissen</button></div></section>
  <section class="panel page"><h3>Over de echtheidsmeter</h3><p class="note">De meter vergelijkt je scan met de officiële afbeelding uit de database: kleurprofiel, opbouw/layout, drukscherpte en of de naam leesbaar klopt. Daarnaast tellen je eigen handmatige checks mee. Het is een <b>indicatie</b>, geen garantie: een goede namaak kan hoog scoren en een slechte foto laag. Voor dure kaarten: lichttest, loep (rozetpatroon) en vergelijken met een zeker echt exemplaar.</p></section></div>`}
 
@@ -497,7 +501,7 @@ function viewSet(){const n=S.cards.length;
 let stream=null;
 function viewScan(){return `<div class="scanpage"><section class="panel page"><h3><span class="ico" style="color:var(--glow2)">${I.scan}</span>Scan & Verify — ${esc(GAMES[S.active]?.name)}</h3>
  <div class="camwrap" id="camwrap"><video id="vid" playsinline muted></video>${UI.scan?.img&&!stream?`<img class="still" src="${UI.scan.img}" alt="scan">`:''}<div class="guide" id="guide"><div class="corners"><i></i><i></i><i></i><i></i></div>${stream?'<div class="laser"></div>':''}</div><div class="camhint">${stream?'Leg de kaart precies in het kader · goed licht · geen schittering':'Start de camera of upload een foto van de voorkant'}</div></div>
- <div class="actions">${stream?`<button class="btn gold" data-act="shot">${ic('scan')} Scannen</button><button class="btn sec" data-act="camstop">Camera stoppen</button>`:`<button class="btn" data-act="camstart">${ic('cam')} Camera starten</button>`}<button class="btn sec" data-act="upload">${ic('upload')} Foto uploaden</button></div>
+ <div class="actions">${stream?`<button class="btn gold" data-act="shot">${ic('scan')} Scannen</button><button class="btn sec" data-act="camstop">Camera stoppen</button>`:`<button class="btn" data-act="camstart">${ic('cam')} Camera starten</button>`}<button class="btn sec" data-act="upload">${ic('upload')} Foto uploaden</button><button class="btn ${R.status==='gekoppeld'?'gold':'sec'}" data-act="pair">📱 ${R.status==='gekoppeld'?'Telefoon gekoppeld':'Telefoon/tablet als scanner'}</button></div>
  <p class="note">Tip: op je telefoon werkt de achtercamera het best. Leg de kaart op een donkere ondergrond, zonder hoes of toploader, recht van boven.</p></section>
  <section class="panel page" id="scanres">${scanRes()}</section></div>`}
 function scanRes(){const s=UI.scan;
@@ -562,31 +566,128 @@ async function ocr(c){const T=await loadTess();const sx=c.width*.03,sy=c.height*
 function bestLine(t){const stop=/^(stage\d?|basic|hp\d*|evolves|from|put|this|on|lv|level|\d+)$/i;
  const lines=(t||'').split('\n').map(l=>l.replace(/[^A-Za-zÀ-ÿ'\-\s.,&]/g,' ').split(/\s+/).filter(w=>w.length>1&&!stop.test(w)).join(' ').trim()).filter(l=>l.length>2);
  return (lines.sort((a,b)=>b.length-a.length)[0]||'').slice(0,40)}
-async function processScan(c){
- UI.scan={canvas:c,img:c.toDataURL('image/jpeg',.85),stage:'ocr',q:'',cands:[],chosen:null,res:null,manual:{}};camStop();render();
+async function processScan(c,remote){
+ UI.scan={canvas:c,img:c.toDataURL('image/jpeg',.85),stage:'ocr',q:'',cands:[],chosen:null,res:null,manual:{},remote:!!remote};camStop();render();
+ if(remote)bcast({type:'busy',text:'Ontvangen — kaartnaam lezen…'});
  let text='';try{text=await ocr(c)}catch(e){UI.scan.ocrErr=true}
  UI.scan.ocr=text;UI.scan.q=bestLine(text);
- if(GAMES[S.active]?.api&&UI.scan.q){UI.scan.stage='search';renderScan();await scanSearch(UI.scan.q)}
- UI.scan.stage='pick';renderScan()}
+ if(GAMES[S.active]?.api&&UI.scan.q){UI.scan.stage='search';renderScan();if(remote)bcast({type:'busy',text:`Zoeken naar “${UI.scan.q}”…`});await scanSearch(UI.scan.q)}
+ UI.scan.stage='pick';renderScan();
+ if(remote)bcast(GAMES[S.active]?.api?{type:'cands',q:UI.scan.q,cands:UI.scan.cands.slice(0,30)}:{type:'busy',text:'Geef de kaart een naam op de pc.'})}
 async function scanSearch(q){const ad=AD[S.active];if(!ad||!q)return;
  try{UI.scan.cands=await ad.search(q)}catch(e){UI.scan.cands=[]}
  if(!UI.scan.cands.length){const w=q.split(' ').sort((a,b)=>b.length-a.length)[0];if(w&&w!==q)try{UI.scan.cands=await ad.search(w)}catch(e){}}}
 function renderScan(){const el=$('#scanres');if(el)el.innerHTML=scanRes();else render()}
 function thumbOf(dataUrl,w=200){return new Promise(res=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=w*88/63;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.75))};i.onerror=()=>res('');i.src=dataUrl})}
 async function finishScan(){const s=UI.scan;const p=finalScore(s.res,s.manual);
- S.lastScan={thumb:await thumbOf(s.img),name:s.chosen?.name||s.q||'',score:p,rows:authRows(s.res)};save()}
+ S.lastScan={thumb:await thumbOf(s.img),name:s.chosen?.name||s.q||'',score:p,rows:authRows(s.res)};save();
+ if(s.remote)bcast({type:'result',name:s.chosen?.name||s.q||'Onbekend',sub:s.chosen?`${s.chosen.set} #${s.chosen.number}`:'',price:s.chosen?eur(unit(s.chosen)):'',score:p,rows:authRows(s.res),canAdd:!!s.chosen})}
 async function camStart(){
- if(!navigator.mediaDevices?.getUserMedia)return toast('Camera niet beschikbaar in deze browser — gebruik "Foto uploaden"','bad');
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});render()}
- catch(e){stream=null;toast('Geen toegang tot camera ('+e.name+') — gebruik "Foto uploaden"','bad')}}
+ if(!navigator.mediaDevices?.getUserMedia)return toast('Camera niet beschikbaar in deze browser — gebruik "Foto"','bad');
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});REMOTE?remoteCamOn():render()}
+ catch(e){stream=null;toast('Geen toegang tot camera ('+e.name+') — gebruik "Foto"','bad')}}
 function camStop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 function attachCam(){const v=$('#vid');if(v&&stream){v.srcObject=stream;v.play().catch(()=>{})}}
-function capture(){const v=$('#vid'),w=$('#camwrap'),g=$('#guide');if(!stream||!v?.videoWidth)return toast('Camera is nog niet klaar');
+function grabFrame(){const v=$('#vid'),w=$('#camwrap'),g=$('#guide');if(!stream||!v?.videoWidth){toast('Camera is nog niet klaar');return null}
  const W=w.clientWidth,H=w.clientHeight,vw=v.videoWidth,vh=v.videoHeight,s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;
  const gr=g.getBoundingClientRect(),wr=w.getBoundingClientRect();
- const c=document.createElement('canvas');c.width=630;c.height=880;c.getContext('2d').drawImage(v,(gr.left-wr.left-ox)/s,(gr.top-wr.top-oy)/s,gr.width/s,gr.height/s,0,0,630,880);processScan(c)}
-function fromFile(f){const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=630;c.height=880;const ar=63/88;let sw=i.width,sh=i.height;if(sw/sh>ar)sw=sh*ar;else sh=sw/ar;
- c.getContext('2d').drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,0,0,630,880);URL.revokeObjectURL(i.src);processScan(c)};i.onerror=()=>toast('Kon afbeelding niet lezen','bad');i.src=URL.createObjectURL(f)}
+ const c=document.createElement('canvas');c.width=630;c.height=880;c.getContext('2d').drawImage(v,(gr.left-wr.left-ox)/s,(gr.top-wr.top-oy)/s,gr.width/s,gr.height/s,0,0,630,880);return c}
+function capture(){const c=grabFrame();if(c)processScan(c)}
+function fileToCanvas(f,cb){const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=630;c.height=880;const ar=63/88;let sw=i.width,sh=i.height;if(sw/sh>ar)sw=sh*ar;else sh=sw/ar;
+ c.getContext('2d').drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,0,0,630,880);URL.revokeObjectURL(i.src);cb(c)};i.onerror=()=>toast('Kon afbeelding niet lezen','bad');i.src=URL.createObjectURL(f)}
+function fromFile(f){fileToCanvas(f,c=>processScan(c))}
+
+/* ============ telefoon/tablet als scanner (PeerJS / WebRTC) ============ */
+const REMOTE=location.hash.startsWith('#remote-')?decodeURIComponent(location.hash.slice(8)):null;
+const PEER_JS='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',QR_JS='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+const scriptP={};
+function loadScript(src){return scriptP[src]||(scriptP[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete scriptP[src];rej(new Error('Kon '+src.split('/')[2]+' niet laden'))};document.head.appendChild(s)}))}
+const R={peer:null,conns:[],status:'uit',conn:null};
+const remoteUrl=()=>location.origin+location.pathname+'#remote-'+encodeURIComponent(S.peerId||'');
+function bcast(m){R.conns.forEach(c=>{try{if(c.open)c.send(m)}catch(e){}})}
+function renderRemoteUI(){renderTop();if(UI.modal?.type==='pair')renderModal()}
+async function hostStart(silent){
+ if(R.peer&&!R.peer.destroyed)return;
+ try{await loadScript(PEER_JS)}catch(e){R.status='fout';renderRemoteUI();if(!silent)toast(e.message,'bad');return}
+ if(!S.peerId){S.peerId='kaartkluis-'+uid()+uid();save()}
+ R.status='verbinden';renderRemoteUI();
+ const p=new Peer(S.peerId);R.peer=p;
+ p.on('open',()=>{R.status=R.conns.length?'gekoppeld':'klaar';S.remoteOn=true;save();renderRemoteUI()});
+ p.on('connection',c=>{
+  c.on('open',()=>{R.conns.push(c);R.status='gekoppeld';c.send({type:'state',deck:GAMES[S.active]?.name||''});toast('📱 Telefoon/tablet gekoppeld');renderRemoteUI()});
+  c.on('data',d=>onRemoteData(d,c));
+  c.on('close',()=>{R.conns=R.conns.filter(x=>x!==c);R.status=R.conns.length?'gekoppeld':'klaar';renderRemoteUI()})});
+ p.on('disconnected',()=>{if(!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch(e){}},2000)});
+ p.on('error',e=>{
+  if(e.type==='unavailable-id'){p.destroy();R.peer=null;R.status='fout';renderRemoteUI();if(!silent)toast('Deze koppel-ID is al in gebruik (staat Kaartkluis in een ander tabblad open?)','bad');return}
+  if(['network','server-error','socket-error','socket-closed','browser-incompatible'].includes(e.type)){R.status='fout';renderRemoteUI();if(!silent)toast('Koppelserver niet bereikbaar ('+e.type+')','bad')}});
+}
+function hostStop(){try{R.peer?.destroy()}catch(e){}R.peer=null;R.conns=[];R.status='uit';S.remoteOn=false;save();renderRemoteUI()}
+function newPairId(){hostStop();S.peerId=null;save();hostStart()}
+function onRemoteData(d,c){
+ if(!d||typeof d!=='object')return;
+ if(d.type==='scan'&&typeof d.img==='string'&&d.img.startsWith('data:image/')){
+  if(UI.modal&&UI.modal.type!=='onboard')UI.modal=null;UI.tab='scan';
+  const i=new Image();i.onload=()=>{const cv=document.createElement('canvas');cv.width=630;cv.height=880;cv.getContext('2d').drawImage(i,0,0,630,880);processScan(cv,true)};i.src=d.img}
+ if(d.type==='pick'&&UI.scan?.remote&&typeof d.apiId==='string'&&UI.scan.cands.some(x=>x.apiId===d.apiId))A.pick(d.apiId);
+ if(d.type==='add'&&UI.scan?.remote&&UI.scan.chosen)A.scanadd();
+ if(d.type==='hello')c.send({type:'state',deck:GAMES[S.active]?.name||''});
+}
+function qrSVG(text){if(!window.qrcode)return '';const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:6,margin:2,scalable:true})}
+function pairModal(){
+ if(!window.qrcode)loadScript(QR_JS).then(()=>UI.modal?.type==='pair'&&renderModal()).catch(()=>{});
+ const st={uit:['off','Uit'],verbinden:['','Verbinden met koppelserver…'],klaar:['','Wacht op telefoon — scan de QR-code'],gekoppeld:['','Gekoppeld: '+R.conns.length+' apparaat'+(R.conns.length>1?'en':'')],fout:['off','Niet verbonden']}[R.status];
+ return `<div class="panel modal" style="width:min(760px,100%)"><button class="x" data-act="close" aria-label="Sluiten">×</button><h2 style="margin:0 0 6px">📱 Telefoon of tablet als scanner</h2>
+ <p class="note">Scan de QR-code met de camera van je telefoon of tablet. Die opent Kaartkluis als draadloze scanner: elke foto komt hier binnen, je kiest de juiste kaart op je telefoon en voegt hem toe.</p>
+ <div class="mdet" style="grid-template-columns:260px minmax(0,1fr);align-items:center">
+ <div style="background:#fff;border-radius:14px;padding:10px;aspect-ratio:1;display:grid;place-items:center">${S.peerId&&R.status!=='uit'&&R.status!=='fout'?(qrSVG(remoteUrl())||'<span class="spin"></span>'):'<span style="color:#456">Koppeling staat uit</span>'}</div>
+ <div><p><span class="dot ${st[0]}"></span><b>${esc(st[1])}</b></p>
+ ${S.peerId?`<p class="note" style="word-break:break-all">Of open deze link op je telefoon:<br><a href="${esc(remoteUrl())}" target="_blank" rel="noopener">${esc(remoteUrl())}</a></p>`:''}
+ <div class="actions">${R.status==='uit'||R.status==='fout'?`<button class="btn gold" data-act="pairon">Koppeling aanzetten</button>`:`<button class="btn sec" data-act="paircopy">Link kopiëren</button><button class="btn danger" data-act="pairoff">Koppeling uitzetten</button>`}<button class="btn sec" data-act="pairnew">Nieuwe koppel-code</button></div>
+ <p class="note">Tip: zet de link op je telefoon op het beginscherm; zolang Kaartkluis hier openstaat koppelt hij daarna vanzelf. Werkt via internet; op hetzelfde wifi-netwerk het snelst. "Nieuwe koppel-code" maakt oude links ongeldig.</p></div></div></div>`}
+
+/* ---- telefoon-kant ---- */
+function remoteMain(){
+ document.title='Kaartkluis — Scanner';
+ document.body.innerHTML=`<div class="app rm">
+ <header class="panel top" style="justify-content:space-between;flex-wrap:nowrap"><div class="logo">${logo()}<div><b style="font-size:21px">Kaartkluis</b><i>Scanner</i></div></div><div id="rstat" class="note" style="text-align:right"><span class="dot off"></span>Verbinden…</div></header>
+ <section class="panel" style="padding:10px"><div class="camwrap" id="camwrap" style="height:58vh"><video id="vid" playsinline muted autoplay></video><img class="still" id="rstill" alt="" hidden><div class="guide" id="guide"><div class="corners"><i></i><i></i><i></i><i></i></div></div><div class="camhint" id="rhint">Tik op “Camera starten”</div></div>
+ <div class="actions" style="justify-content:center;align-items:center"><button class="btn" id="rcam">${ic('cam')} Camera starten</button><button class="shutter" id="rshot" aria-label="Scannen" hidden></button><button class="btn sec" id="rtorch" hidden aria-label="Lamp">🔦</button><label class="btn sec">${ic('upload')} Foto<input type="file" accept="image/*" capture="environment" id="rfile" hidden></label></div></section>
+ <section class="panel page" id="rres"><p class="note">Leg de kaart binnen het kader en druk op de ronde knop. De scan gaat naar Kaartkluis op je pc.</p></section></div><div class="toast" id="toast"></div>`;
+ $('#rcam').onclick=()=>camStart();
+ $('#rshot').onclick=()=>{const c=grabFrame();if(c)sendScan(c)};
+ $('#rfile').onchange=e=>{const f=e.target.files[0];if(f)fileToCanvas(f,sendScan);e.target.value=''};
+ $('#rtorch').onclick=async()=>{const t=stream?.getVideoTracks()[0];if(!t)return;R.torch=!R.torch;try{await t.applyConstraints({advanced:[{torch:R.torch}]})}catch(e){toast('Lamp niet ondersteund')}};
+ remoteConnect();
+}
+function remoteCamOn(){attachCam();$('#rcam').hidden=true;$('#rshot').hidden=false;$('#rhint').textContent='Kaart in het kader · geen schittering';$('#guide').insertAdjacentHTML('beforeend','<div class="laser"></div>');
+ const t=stream.getVideoTracks()[0];if(t?.getCapabilities&&t.getCapabilities().torch)$('#rtorch').hidden=false}
+function rstat(ok,txt){const el=$('#rstat');if(el)el.innerHTML=`<span class="dot ${ok?'':'off'}"></span>${esc(txt)}`}
+async function remoteConnect(){
+ try{await loadScript(PEER_JS)}catch(e){rstat(false,'Geen internet?');return}
+ if(R.peer&&!R.peer.destroyed)R.peer.destroy();
+ rstat(false,'Verbinden…');const p=new Peer();R.peer=p;
+ p.on('open',()=>{const c=p.connect(REMOTE,{reliable:true});R.conn=c;
+  c.on('open',()=>{rstat(true,'Verbonden met pc');c.send({type:'hello'})});
+  c.on('data',onHostData);
+  c.on('close',()=>{rstat(false,'Verbinding verbroken');retryBox()})});
+ p.on('error',e=>{if(e.type==='peer-unavailable'){rstat(false,'PC niet gevonden');retryBox('Staat Kaartkluis open op de pc met de koppeling aan?')}else{rstat(false,'Fout: '+e.type);retryBox()}});
+}
+function retryBox(msg){$('#rres').innerHTML=`<p class="note">${esc(msg||'De verbinding met de pc is weg.')}</p><button class="btn" data-act="rretry">Opnieuw verbinden</button>`}
+function sendScan(c){
+ if(!R.conn?.open){toast('Niet verbonden met de pc','bad');return}
+ const data=c.toDataURL('image/jpeg',.85);R.conn.send({type:'scan',img:data});navigator.vibrate?.(30);
+ const st=$('#rstill');st.src=data;st.hidden=false;setTimeout(()=>{st.hidden=true},900);
+ $('#rres').innerHTML='<p><span class="spin"></span> Verstuurd naar pc…</p>'}
+function onHostData(d){const el=$('#rres');if(!d||!el)return;
+ if(d.type==='state')rstat(true,'Verbonden · '+(d.deck||''));
+ if(d.type==='busy')el.innerHTML=`<p><span class="spin"></span> ${esc(d.text)}</p>`;
+ if(d.type==='cands')el.innerHTML=`<p class="note">${d.q?`Gelezen: <b>“${esc(d.q)}”</b>. `:''}Tik de juiste kaart aan (let op set en nummer):</p>${(d.cands||[]).length?`<div class="cands">${d.cands.map(c=>`<div class="tile" data-act="rpick" data-v="${esc(c.apiId)}">${img(c.img,c.name)}<span class="nm">${esc(c.sub)}</span></div>`).join('')}</div>`:'<p class="note">Geen kandidaten gevonden. Scan opnieuw (recht van boven, goed licht) of zoek verder op de pc.</p>'}`;
+ if(d.type==='result'){const p=d.score;el.innerHTML=`<div style="display:flex;gap:14px;align-items:center">${gauge(p,118)}<div><div class="recog" style="text-align:left;font-size:18px">${esc(d.name)}</div><div class="note">${esc(d.sub||'')}</div><div style="color:var(--gold);font-weight:800;font-size:20px">${esc(d.price||'')}</div><div class="verdict" style="text-align:left;color:${p>=85?'var(--ok)':p>=65?'var(--warn)':'var(--bad)'}">${esc(verdict(p))}</div></div></div>
+  <ul class="checks" style="margin-top:10px">${(d.rows||[]).map(r=>`<li class="${esc(r.s)}"><span class="ico">${r.s==='ok'?I.ok:I.warn}</span><span>${esc(r.t)}</span></li>`).join('')}</ul>
+  <div class="actions">${d.canAdd?`<button class="btn gold" data-act="radd">${ic('plus')} Toevoegen</button>`:''}<button class="btn sec" data-act="rnext">Volgende kaart</button></div><p class="note">Handmatige echtheidschecks (lichttest e.d.) vink je af op de pc.</p>`}
+ if(d.type==='added'){el.innerHTML=`<p class="recog">✓ ${esc(d.name)} toegevoegd</p><p class="note">Klaar voor de volgende kaart.</p>`;navigator.vibrate?.([30,50,30])}
+}
 
 /* ============ modals ============ */
 function renderModal(){const m=UI.modal,ov=$('#ov');if(!m){ov.innerHTML='';return}
@@ -611,6 +712,7 @@ function renderModal(){const m=UI.modal,ov=$('#ov');if(!m){ov.innerHTML='';retur
    ${m.loading?'<p><span class="spin"></span> Zoeken…</p>':m.err?`<p class="note" style="color:var(--bad)">${esc(m.err)}</p>`:`<div class="cands" style="max-height:55vh;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">${m.results.map(c=>`<div class="tile" data-act="apick" data-v="${esc(c.apiId)}" title="${esc(c.name)} — ${esc(c.sub)}">${img(c.img,c.name)}<span class="nm">${esc(c.name)}<br>${esc(c.sub)}</span></div>`).join('')}</div>`}`
   :`<form class="form" id="mform"><label>Naam*<input class="inp" name="name" required></label><label>Set<input class="inp" name="set"></label><label>Nummer<input class="inp" name="number"></label><label>Zeldzaamheid<input class="inp" name="rarity" placeholder="bv. Rare, Holo, Secret"></label><label>Categorie<input class="inp" name="category" placeholder="bv. Character, Action"></label><label>Type / kleur<input class="inp" name="type"></label><label>Waarde (€)<input class="inp" name="value" type="number" step="0.01" min="0"></label><label>Aantal<input class="inp" name="qty" type="number" min="1" value="1"></label><label style="grid-column:1/-1">Omschrijving<textarea class="inp" name="desc"></textarea></label>
    <div style="grid-column:1/-1" class="actions"><button type="button" class="btn sec" data-act="mimg">${ic('upload')} Afbeelding kiezen</button><span class="note" id="mimgok">${m.img?'✓ afbeelding gekozen':''}</span><span style="flex:1"></span><button class="btn gold" type="submit">Toevoegen</button></div></form>`}</div>`}
+ if(m.type==='pair')h=pairModal();
  if(m.type==='confirm')h=`<div class="panel modal" style="width:min(460px,100%)"><h3>${esc(m.title)}</h3><p>${esc(m.text)}</p><div class="actions" style="justify-content:flex-end"><button class="btn sec" data-act="close">Annuleren</button><button class="btn danger" data-act="confirmok">${esc(m.ok||'Ja')}</button></div></div>`;
  if(m.type==='export')h=`<div class="panel modal"><button class="x" data-act="close">×</button><h3>Export</h3><p class="note">Als downloaden niet lukt: kopieer de tekst en bewaar hem als .json-bestand.</p><textarea class="inp" style="width:100%;height:50vh" readonly id="exptxt">${esc(JSON.stringify(S))}</textarea><div class="actions"><button class="btn" data-act="copyexp">Kopiëren</button><button class="btn sec" data-act="dlexp">Downloaden</button></div></div>`;
  ov.innerHTML=`<div class="ov" data-act="${m.type==='onboard'?'':'bg'}">${h}</div>`;
@@ -684,11 +786,18 @@ const A={
  scansearch:async()=>{UI.scan.stage='search';renderScan();await scanSearch(UI.scan.q);UI.scan.stage='pick';renderScan()},
  pick:async v=>{const s=UI.scan;s.stage='verify';renderScan();try{s.chosen=await AD[S.active].get(v);s.res=await computeAuth(s.canvas,s.chosen,s.ocr)}catch(e){toast('Ophalen mislukt: '+e.message,'bad');s.stage='pick';return renderScan()}
   s.stage='done';await finishScan();renderScan()},
+ pair:()=>{UI.modal={type:'pair'};if(R.status==='uit'||R.status==='fout')hostStart();render()},
+ pairon:()=>hostStart(),pairoff:()=>hostStop(),pairnew:()=>newPairId(),
+ paircopy:async()=>{try{await navigator.clipboard.writeText(remoteUrl());toast('Link gekopieerd')}catch(e){toast('Kopiëren niet toegestaan','bad')}},
+ rpick:(v,t)=>{if(R.conn?.open){R.conn.send({type:'pick',apiId:v});$('#rres').innerHTML='<p><span class="spin"></span> Vergelijken met origineel…</p>'}},
+ radd:()=>{if(R.conn?.open)R.conn.send({type:'add'})},
+ rnext:()=>{$('#rres').innerHTML='<p class="note">Klaar voor de volgende kaart.</p>'},
+ rretry:()=>remoteConnect(),
  scanmanual:async()=>{const s=UI.scan;s.chosen=null;s.res=await computeAuth(s.canvas,null,null);s.stage='done';await finishScan();renderScan()},
  rescan:()=>{UI.scan.stage='pick';UI.scan.manual={};renderScan()},
  mc:async v=>{const [k,x]=v.split(':');const m=UI.scan.manual;if(m[k]===+x)delete m[k];else m[k]=+x;await finishScan();renderScan()},
  scanadd:async()=>{const s=UI.scan,p=finalScore(s.res,s.manual);
-  if(s.chosen){const ex=S.cards.find(x=>x.game===S.active&&x.apiId===s.chosen.apiId);const c=ex||addCard(S.active,s.chosen);c.auth=p;UI.feat=c.uid;if(ex)toast('Echtheid opgeslagen bij '+c.name);save();UI.tab='home';render()}
+  if(s.chosen){const ex=S.cards.find(x=>x.game===S.active&&x.apiId===s.chosen.apiId);const c=ex||addCard(S.active,s.chosen);c.auth=p;UI.feat=c.uid;if(s.remote)bcast({type:'added',name:c.name});if(ex)toast('Echtheid opgeslagen bij '+c.name);save();UI.tab='home';render()}
   else{UI.modal={type:'add',mode:'manual',q:'',results:[],img:await thumbOf(s.img,300),auth:p};render();setTimeout(()=>{const n=document.querySelector('#mform [name=name]');if(n)n.value=s.q||''},20)}},
 };
 const IN={q:v=>{UI.q=v;render()},addq:v=>{UI.modal.q=v},scanq:v=>{UI.scan.q=v}};
@@ -714,10 +823,14 @@ window.addEventListener('online',renderTop);window.addEventListener('offline',re
 setInterval(renderTop,20000);
 
 /* ============ start ============ */
+if(REMOTE){remoteMain()}else{
 if(!S.setup||!S.decks.length){UI.obSel=['pokemon'];UI.modal={type:'onboard'}}
 else if(!S.decks.includes(S.active))S.active=S.decks[0];
 render();
 if(S.setup&&S.autoRefresh&&navigator.onLine)setTimeout(async()=>{for(const g of S.decks){if(GAMES[g].api&&Date.now()-(S.lastRefresh[g]||0)>864e5&&S.cards.some(c=>c.game===g&&c.apiId))await refreshAll(g,true)}},1500);
+if(S.remoteOn)hostStart(true);
+window.addEventListener('beforeunload',()=>{try{R.peer?.destroy()}catch(e){}});
+}
 }
 </script>
 </body>

@@ -13,6 +13,7 @@ Sorteer, indexeer en waardeer je verzamelkaarten (Pokémon, Magic: The Gathering
   - Lorcana, One Piece, Flesh and Blood, sportkaarten, overig: handmatig met eigen foto en waarde
 - **Filteren** op categorie, type/kleur/attribuut, zeldzaamheid en set; sorteren op waarde, naam, set enz.
 - **Scan & Verify**: camera of foto-upload → OCR leest de kaartnaam (Tesseract.js) → kies de juiste druk → **echtheidsmeter** in procenten.
+- **Telefoon/tablet als scanner**: klik op 📱 in *Scan & Verify*, scan de QR-code met je telefoon of tablet. Die wordt een draadloze scanner: foto maken, juiste kaart aantikken, toevoegen. Verbinding via WebRTC (PeerJS), dus geen eigen server nodig.
 - **Waarde Check**: alle prijzen verversen, prijsvariant per kaart kiezen (normaal/holo/foil), stijgers en dalers.
 - **Statistieken**: verdeling, waarde per type en set, top 10, collectiewaarde in de tijd.
 - Gegevens worden lokaal in je browser bewaard (localStorage); export/import als JSON-back-up.
