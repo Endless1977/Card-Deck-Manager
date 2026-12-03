@@ -500,7 +500,7 @@ function viewSet(){const n=S.cards.length;
 /* ============ scan page ============ */
 let stream=null;
 function viewScan(){return `<div class="scanpage"><section class="panel page"><h3><span class="ico" style="color:var(--glow2)">${I.scan}</span>Scan & Verify — ${esc(GAMES[S.active]?.name)}</h3>
- <div class="camwrap" id="camwrap"><video id="vid" playsinline muted></video>${UI.scan?.img&&!stream?`<img class="still" src="${UI.scan.img}" alt="scan">`:''}<div class="guide" id="guide"><div class="corners"><i></i><i></i><i></i><i></i></div>${stream?'<div class="laser"></div>':''}</div><div class="camhint">${stream?'Leg de kaart precies in het kader · goed licht · geen schittering':'Start de camera of upload een foto van de voorkant'}</div></div>
+ <div class="camwrap" id="camwrap"><video id="vid" playsinline muted></video>${UI.scan?.img&&!stream?`<img class="still" src="${UI.scan.img}" alt="scan">`:''}<div class="guide" id="guide" ${UI.scan?.img&&!stream?'hidden':''}><div class="corners"><i></i><i></i><i></i><i></i></div>${stream?'<div class="laser"></div>':''}</div><div class="camhint" ${UI.scan?.img&&!stream?'hidden':''}>${stream?'Leg de kaart precies in het kader · goed licht · geen schittering':'Start de camera of upload een foto van de voorkant'}</div></div>
  <div class="actions">${stream?`<button class="btn gold" data-act="shot">${ic('scan')} Scannen</button><button class="btn sec" data-act="camstop">Camera stoppen</button>`:`<button class="btn" data-act="camstart">${ic('cam')} Camera starten</button>`}<button class="btn sec" data-act="upload">${ic('upload')} Foto uploaden</button><button class="btn ${R.status==='gekoppeld'?'gold':'sec'}" data-act="pair">📱 ${R.status==='gekoppeld'?'Telefoon gekoppeld':'Telefoon/tablet als scanner'}</button></div>
  <p class="note">Tip: op je telefoon werkt de achtercamera het best. Leg de kaart op een donkere ondergrond, zonder hoes of toploader, recht van boven.</p></section>
  <section class="panel page" id="scanres">${scanRes()}</section></div>`}
@@ -593,8 +593,20 @@ function grabFrame(){const v=$('#vid'),w=$('#camwrap'),g=$('#guide');if(!stream|
  const gr=g.getBoundingClientRect(),wr=w.getBoundingClientRect();
  const c=document.createElement('canvas');c.width=630;c.height=880;c.getContext('2d').drawImage(v,(gr.left-wr.left-ox)/s,(gr.top-wr.top-oy)/s,gr.width/s,gr.height/s,0,0,630,880);return c}
 function capture(){const c=grabFrame();if(c)processScan(c)}
-function fileToCanvas(f,cb){const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=630;c.height=880;const ar=63/88;let sw=i.width,sh=i.height;if(sw/sh>ar)sw=sh*ar;else sh=sw/ar;
- c.getContext('2d').drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,0,0,630,880);URL.revokeObjectURL(i.src);cb(c)};i.onerror=()=>toast('Kon afbeelding niet lezen','bad');i.src=URL.createObjectURL(f)}
+/* zoekt de kaart op een foto: verschil met de achtergrondkleur langs de randen */
+function findCard(i){const w=200,h=Math.max(20,Math.round(w*i.height/i.width)),d=gridData(i,w,h);
+ const bgp=[];for(let x=0;x<w;x+=2)for(const y of [0,1,h-2,h-1])bgp.push((y*w+x)*4);for(let y=0;y<h;y+=2)for(const x of [0,1,w-2,w-1])bgp.push((y*w+x)*4);
+ const med=o=>{const v=bgp.map(k=>d[k+o]).sort((a,b)=>a-b);return v[v.length>>1]};const br=med(0),bg=med(1),bb=med(2);
+ const rows=new Array(h).fill(0),cols=new Array(w).fill(0);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4;if(Math.abs(d[k]-br)+Math.abs(d[k+1]-bg)+Math.abs(d[k+2]-bb)>90){rows[y]++;cols[x]++}}
+ const span=(a,min)=>{let s=a.findIndex(v=>v>min),e=a.length-1-[...a].reverse().findIndex(v=>v>min);return s<0?null:[s,e]};
+ const ry=span(rows,w*.18),rx=span(cols,h*.18);if(!ry||!rx)return null;
+ const bw=rx[1]-rx[0]+1,bh=ry[1]-ry[0]+1,area=bw*bh/(w*h),ar=bw/bh;
+ if(area<.08||area>.97||ar<.5||ar>.95)return null;
+ const k=i.width/w;return {x:rx[0]*k,y:ry[0]*k,w:bw*k,h:bh*k}}
+function fileToCanvas(f,cb){const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=630;c.height=880;const ar=63/88;
+ const box=findCard(i)||{x:0,y:0,w:i.width,h:i.height};let sw=box.w,sh=box.h;if(sw/sh>ar)sw=sh*ar;else sh=sw/ar;
+ c.getContext('2d').drawImage(i,box.x+(box.w-sw)/2,box.y+(box.h-sh)/2,sw,sh,0,0,630,880);URL.revokeObjectURL(i.src);cb(c)};i.onerror=()=>toast('Kon afbeelding niet lezen','bad');i.src=URL.createObjectURL(f)}
 function fromFile(f){fileToCanvas(f,c=>processScan(c))}
 
 /* ============ telefoon/tablet als scanner (PeerJS / WebRTC) ============ */
